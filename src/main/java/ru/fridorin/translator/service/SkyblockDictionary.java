@@ -692,7 +692,7 @@ public class SkyblockDictionary {
     public static void loadForLanguage(String language) {
         String lang = TranslatorConfigManager.normalizeLanguage(language);
         synchronized (FILE_LOCK) {
-            Map<String, String> entries = readLanguageEntries(lang);
+            Map<String, String> entries = readLanguageEntries(lang, dictionaryPath("dictionary_" + lang + ".json"));
             synchronized (DOWNLOAD_LOCK) {
                 dictionaryGeneration++;
                 if (pendingDownload != null) pendingDownload.cancel(true);
@@ -705,27 +705,22 @@ public class SkyblockDictionary {
         if (!TranslatorConfigManager.getConfig().localOnly) downloadDictionaryAsync(lang);
     }
 
-    private static Map<String, String> readLanguageEntries(String lang) {
-        Map<String, String> entries = new LinkedHashMap<>();
+    static Map<String, String> readLanguageEntries(String lang, Path file) {
+        try {
+            if (Files.exists(file)) {
+                Map<String, String> downloaded = readDictionary(file);
+                if (!downloaded.isEmpty()) return downloaded;
+            }
+        } catch (IOException | IllegalStateException error) {
+            LOGGER.warn("Could not load the downloaded translation dictionary");
+        }
         String resourcePath = "/assets/skyblock_translator/dictionary/dictionary_" + lang + ".json";
         try (var stream = SkyblockDictionary.class.getResourceAsStream(resourcePath)) {
-            if (stream != null) entries.putAll(parseEntries(AtomicFiles.readUtf8(stream, MAX_DICTIONARY_BYTES)));
+            if (stream != null) return parseEntries(AtomicFiles.readUtf8(stream, MAX_DICTIONARY_BYTES));
         } catch (IOException | IllegalStateException error) {
             LOGGER.warn("Could not read the bundled translation dictionary");
         }
-
-        Path file = dictionaryPath("dictionary_" + lang + ".json");
-        try {
-            if (Files.exists(file)) {
-                entries.putAll(readDictionary(file));
-            } else if (!entries.isEmpty()) {
-                saveDictionary(file, entries);
-            }
-        } catch (IOException | IllegalStateException error) {
-            LOGGER.warn("Could not load the local translation dictionary");
-        }
-
-        return entries;
+        return Map.of();
     }
 
     private static synchronized void replaceLanguageEntries(String lang, Map<String, String> entries) {
@@ -845,14 +840,22 @@ public class SkyblockDictionary {
             throws IOException {
         synchronized (FILE_LOCK) {
             if (generation != dictionaryGeneration || !lang.equals(activeLanguage) || TranslatorConfigManager.getConfig().localOnly) return -1;
-            Map<String, String> updated = new LinkedHashMap<>(DICTIONARY);
-            updated.putAll(downloaded);
-            if (!updated.equals(DICTIONARY)) {
-                saveDictionary(dictionaryPath("dictionary_" + lang + ".json"), updated);
-                replaceLanguageEntries(lang, updated);
-            }
+            installSnapshot(dictionaryPath("dictionary_" + lang + ".json"), lang, downloaded);
             return downloaded.size();
         }
+    }
+
+    static void installSnapshot(Path file, String lang, Map<String, String> downloaded) throws IOException {
+        boolean changed = !downloaded.equals(DICTIONARY);
+        if (!changed && Files.exists(file)) {
+            try {
+                if (downloaded.equals(readDictionary(file))) return;
+            } catch (IOException | IllegalStateException error) {
+                LOGGER.debug("Replacing an unreadable downloaded translation dictionary");
+            }
+        }
+        saveDictionary(file, downloaded);
+        if (changed) replaceLanguageEntries(lang, downloaded);
     }
 
     public static void loadUserDictionary() {
@@ -906,7 +909,7 @@ public class SkyblockDictionary {
     private static synchronized void replaceUserEntries(Map<String, String> entries) {
         USER_DICTIONARY.clear();
         entries.forEach((key, value) -> {
-            if (!key.equals("info")) USER_DICTIONARY.put(key, value);
+            if (!key.equals("info") && !value.isBlank()) USER_DICTIONARY.put(key, value);
         });
         updateDynamicLists();
         rebuildRegexCache();

@@ -37,7 +37,7 @@ def check_jar(path, mod, dependencies, variant):
         expected_dependencies = {
             "minecraft": variant["compatibility"],
             "java": f">={java}",
-            "fabricloader": f">={mod['fabric_loader_min']}",
+            "fabricloader": f">={variant['fabric_loader_min']}",
             "fabric-api": ">=" + dependencies["fabric_api"].split("+", 1)[0],
             "yet_another_config_lib_v3": ">=" + dependencies["yacl"].split("+", 1)[0],
         }
@@ -93,6 +93,7 @@ def main():
         {
             "build": mc,
             "compatibility": values["mod"]["mc_compat"],
+            "fabric_loader_min": values["mod"].get("fabric_loader_min", mod["fabric_loader_min"]),
             "releases": "\n".join(values["mod"]["mc_releases"]),
         }
         for mc, values in config.items()

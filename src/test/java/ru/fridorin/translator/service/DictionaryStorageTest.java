@@ -61,6 +61,42 @@ public class DictionaryStorageTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    public void snapshotReplacesRemovedRulesAndBlankCustomEntriesDoNotHideTranslations() throws Exception {
+        var globalField = SkyblockDictionary.class.getDeclaredField("DICTIONARY");
+        var userField = SkyblockDictionary.class.getDeclaredField("USER_DICTIONARY");
+        var languageField = SkyblockDictionary.class.getDeclaredField("activeLanguage");
+        for (var field : java.util.List.of(globalField, userField, languageField)) field.setAccessible(true);
+        var previousGlobal = Map.copyOf((Map<String, String>) globalField.get(null));
+        var previousUser = Map.copyOf((Map<String, String>) userField.get(null));
+        String previousLanguage = (String) languageField.get(null);
+        var restoreGlobal = SkyblockDictionary.class.getDeclaredMethod("replaceLanguageEntries", String.class, Map.class);
+        var restoreUser = SkyblockDictionary.class.getDeclaredMethod("replaceUserEntries", Map.class);
+        restoreGlobal.setAccessible(true);
+        restoreUser.setAccessible(true);
+        Path file = temporary.getRoot().toPath().resolve("dictionary_ru.json");
+        Path userFile = temporary.getRoot().toPath().resolve("user_dictionary.json");
+        try {
+            SkyblockDictionary.installSnapshot(file, "ru", Map.of("strength", "Сила", "r:^outdated$", "Устарело"));
+            assertEquals("Устарело", SkyblockDictionary.lookupRegex("outdated"));
+            var updated = Map.of("strength", "Мощь");
+            SkyblockDictionary.installSnapshot(file, "ru", updated);
+            assertEquals(updated, SkyblockDictionary.readLanguageEntries("ru", file));
+            assertNull(SkyblockDictionary.lookupRegex("outdated"));
+            Files.writeString(userFile, "{\"strength\":\" \",\"r:^placeholder$\":\"\"}");
+            assertTrue(SkyblockDictionary.addUserTranslation(userFile, "test entry", "Проверка"));
+            assertTrue(SkyblockDictionary.getTranslationOrUserTranslation("strength").startsWith("Мощь"));
+            assertNull(SkyblockDictionary.lookupRegex("placeholder"));
+            Files.writeString(file, "broken");
+            SkyblockDictionary.installSnapshot(file, "ru", updated);
+            assertEquals(updated, SkyblockDictionary.readLanguageEntries("ru", file));
+        } finally {
+            restoreGlobal.invoke(null, previousLanguage, previousGlobal);
+            restoreUser.invoke(null, previousUser);
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     public void reloadsCustomCapturesAndPreservesProtectedNames() throws Exception {
         var userField = SkyblockDictionary.class.getDeclaredField("USER_DICTIONARY");
         userField.setAccessible(true);

@@ -18,11 +18,16 @@ public class CacheStorageTest {
     public void providerScopesExpirationAndChatDiskOptInSurviveReload() throws Exception {
         var directory = temporary.getRoot().toPath();
         var legacy = directory.resolve("cache_fr.json");
-        var disk = directory.resolve("cache_v2_fr.json");
+        var disk = directory.resolve("cache_v3_fr.json");
+        var oldScopedFile = directory.resolve("cache_v2_ru.json");
         Files.writeString(legacy, "{\"legacy\":\"Ancien\"}");
+        Files.writeString(oldScopedFile, """
+                {"GOOGLE_FREE:WORLD:map":{"text":"Карта","provider":"GOOGLE_FREE","scope":"WORLD"},
+                 "GOOGLE_FREE:NPC:dialogue":{"text":"Привет","provider":"GOOGLE_FREE","scope":"NPC"}}
+                """);
         Files.writeString(disk, """
                 {"GOOGLE_FREE:WORLD:expired":{"text":"Périmé","provider":"GOOGLE_FREE",
-                "scope":"WORLD","expiresAt":%d,"persistable":true}}
+                "requestedProvider":"GOOGLE_FREE","scope":"WORLD","expiresAt":%d,"persistable":true}}
                 """.formatted(System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1)));
         var config = TranslatorConfigManager.getConfig();
         String language = config.targetLanguage;
@@ -60,10 +65,17 @@ public class CacheStorageTest {
             assertEquals("Permis", TranslationCache.get("opted in", TranslationScope.CHAT));
             assertEquals("Paramètres", TranslationCache.get("settings", TranslationScope.WORLD));
 
+            config.targetLanguage = "de";
+            TranslationCache.loadForLanguage(directory, "de");
             config.persistChatCache = false;
             TranslationCache.refreshPersistence();
-            TranslationCache.loadForLanguage(directory, "fr");
+            TranslationCache.loadForLanguage(directory, "de");
             assertFalse(Files.readString(disk).contains("Permis"));
+            assertTrue(Files.readString(disk).contains("Paramètres"));
+            assertTrue(Files.readString(oldScopedFile).contains("Карта"));
+            assertFalse(Files.readString(oldScopedFile).contains("Привет"));
+            config.targetLanguage = "fr";
+            TranslationCache.loadForLanguage(directory, "fr");
             assertNull(TranslationCache.get("opted in", TranslationScope.CHAT));
 
             config.targetLanguage = "ru";
@@ -83,6 +95,37 @@ public class CacheStorageTest {
     }
 
     private static void store(String source, String result, String provider, TranslationScope scope) {
-        TranslationCache.put(source, result, "fr", TranslatorModClient.getCacheGeneration(), provider, scope);
+        TranslationCache.put(source, result, "fr", TranslatorModClient.getCacheGeneration(), provider, provider, scope);
+    }
+
+    @Test
+    public void fallbackCacheRespectsProviderAndOptIn() throws Exception {
+        var config = TranslatorConfigManager.getConfig();
+        String oldLanguage = config.targetLanguage;
+        String oldProvider = config.apiProvider;
+        boolean oldFallback = config.allowGoogleFallback;
+        var directory = temporary.getRoot().toPath();
+        try {
+            config.targetLanguage = "fr";
+            config.apiProvider = "DEEPL_FREE";
+            config.allowGoogleFallback = true;
+            TranslationCache.loadForLanguage(directory, "fr");
+            TranslationCache.put("Apply", "Appliquer", "fr", TranslatorModClient.getCacheGeneration(),
+                    "DEEPL_FREE", "GOOGLE_FREE", TranslationScope.WORLD);
+            assertEquals("Appliquer", TranslationCache.get("Apply", TranslationScope.WORLD));
+            TranslationCache.loadForLanguage(directory, "fr");
+            assertEquals("Appliquer", TranslationCache.get("Apply", TranslationScope.WORLD));
+            config.allowGoogleFallback = false;
+            assertNull(TranslationCache.get("Apply", TranslationScope.WORLD));
+            config.allowGoogleFallback = true;
+            config.apiProvider = "GOOGLE_FREE";
+            assertNull(TranslationCache.get("Apply", TranslationScope.WORLD));
+        } finally {
+            TranslationCache.clear();
+            TranslationCache.loadForLanguage(directory, "fr");
+            config.targetLanguage = oldLanguage;
+            config.apiProvider = oldProvider;
+            config.allowGoogleFallback = oldFallback;
+        }
     }
 }

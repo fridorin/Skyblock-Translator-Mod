@@ -401,7 +401,7 @@ public class TranslationService {
                     if (!isCurrent.getAsBoolean()) return null;
                     String result = normalizeProviderTranslation(text, response.text());
                     if (result != null) {
-                        TranslationCache.put(text, result, targetLanguage, generation, response.provider(), scope);
+                        TranslationCache.put(text, result, targetLanguage, generation, provider, response.provider(), scope);
                     }
                     return result;
                 })
@@ -682,18 +682,22 @@ public class TranslationService {
     }
 
     private static ProviderFailure providerStatusFailure(Provider provider, int status, HttpHeaders headers) {
-        if (status == 429) {
+        if (status == 429 || (provider == Provider.GOOGLE_FREE && status == 302 && isGoogleThrottleRedirect(headers))) {
             long now = System.currentTimeMillis();
             long delay = retryDelayMillis(headers.firstValue("Retry-After").orElse(""), now);
             provider.retryAfterMillis.accumulateAndGet(now + delay, Math::max);
+            return new ProviderFailure(provider.displayName + " returned HTTP " + status, FailureCategory.RATE_LIMIT);
         }
         FailureCategory category = switch (status) {
             case 401, 403 -> FailureCategory.AUTHORIZATION;
-            case 429 -> FailureCategory.RATE_LIMIT;
             case 456 -> FailureCategory.QUOTA;
             default -> status >= 500 && status <= 599 ? FailureCategory.SERVER : FailureCategory.RESPONSE;
         };
         return new ProviderFailure(provider.displayName + " returned HTTP " + status, category);
+    }
+
+    static boolean isGoogleThrottleRedirect(HttpHeaders headers) {
+        return headers.firstValue("Location").orElse("").startsWith("https://www.google.com/sorry/");
     }
 
     static long retryDelayMillis(String retryAfter, long now) {

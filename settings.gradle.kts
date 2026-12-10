@@ -9,7 +9,7 @@ pluginManagement {
 
 plugins {
     // Multi-version orchestration. Check latest at https://stonecutter.kikugie.dev/blog/changes
-    id("dev.kikugie.stonecutter") version "0.10"
+    id("dev.kikugie.stonecutter") version "0.10.1"
 
     // Bridges the Loom API differences between obfuscated (<26.1) and unobfuscated (26.1+) Minecraft
     // so a single build.gradle.kts works for every targeted version.
@@ -23,7 +23,7 @@ plugins {
 stonecutter {
     create(rootProject) {
         // See https://stonecutter.kikugie.dev/wiki/start/#choosing-minecraft-versions
-        versions("1.21.11", "26.1.2", "26.2", "26.3")
+        versions("1.21.11", "26.1.2", "26.2", "26.3", "26.4")
         vcsVersion = "1.21.11"
     }
 }

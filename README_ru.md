@@ -1,10 +1,10 @@
 # SkyBlock Translator
 
-Клиентский Fabric-мод для перевода Hypixel SkyBlock. Текущая версия: **1.3.0**.
+Клиентский Fabric-мод для перевода Hypixel SkyBlock. Текущая версия: **1.4.0**.
 
 [Modrinth](https://modrinth.com/mod/skyblock-translator) · [GitHub](https://github.com/fridorin/Skyblock-Translator-Mod) · [Releases](https://github.com/fridorin/Skyblock-Translator-Mod/releases) · [Issues](https://github.com/fridorin/Skyblock-Translator-Mod/issues)
 
-[English](README.md) · [Русский](README_ru.md) · [Français](README_fr.md)
+[![English](https://img.shields.io/badge/English-30363d?style=flat-square)](README.md) [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-30363d?style=flat-square)](README_ru.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-30363d?style=flat-square)](README_fr.md)
 
 [Установка](#installation) · [Возможности](#features) · [Команды](#commands) · [Провайдеры](#providers) · [Словари](#dictionaries) · [Проблемы](#troubleshooting) · [Сборка](#building)
 
@@ -17,12 +17,15 @@
 
 | Minecraft | Java | Fabric API ≥ | YACL ≥ |
 | --- | --- | --- | --- |
-| 1.21.11 | 21 | 0.141.6 | 3.8.2 |
-| 26.1.2 | 25 | 0.155.3 | 3.9.7 |
-| 26.2 | 25 | 0.161.0 | 3.9.7 |
-| 26.3 | 25 | 0.166.2 | 3.9.7 |
+| 1.21.11 | 21 | 0.141.7 | 3.8.2 |
+| 26.1.2 | 25 | 0.155.4 | 3.9.12 |
+| 26.2 | 25 | 0.161.1 | 3.9.12 |
+| 26.3 | 25 | 0.169.0 | 3.9.12 |
+| 26.4 | 25 | [0.169.3](https://modrinth.com/mod/fabric-api/version/QTMtwM7B) | [3.9.12](https://modrinth.com/mod/yacl/version/f3Fh91cl) |
 
-В таблице указаны минимальные версии библиотек. Их JAR для разных версий игры не взаимозаменяемы. Актуальная стабильная поддерживаемая версия — Minecraft 26.3. Снапшоты не поддерживаются.
+Для Minecraft 26.4 требуется Fabric Loader **0.20.0 или новее**.
+
+В таблице указаны минимальные версии библиотек. Их JAR для разных версий игры не взаимозаменяемы. Актуальная стабильная поддерживаемая версия — Minecraft 26.4. Снапшоты не поддерживаются.
 
 <a id="features"></a>
 ## Возможности и настройки
@@ -83,8 +86,8 @@
 
 - `config.json`: переключатели, язык и ключ провайдера.
 - `user_dictionary.json`: личные переводы. Файл общий для всех выбранных языков; его содержимое должно подходить текущему языку.
-- `dictionary_ru.json`, `dictionary_fr.json`: скачанные словари. Автообновление может их менять; свои исправления храните в пользовательском словаре.
-- `cache_v2_<language>.json`: кэш онлайн-переводов по фактическому провайдеру и каналу со сроком жизни семь дней. Переводы чата и NPC по умолчанию хранятся только в памяти. Старые файлы остались на диске. Записи из них исключены из поиска, поскольку в них нет сведений о провайдере и канале.
+- `dictionary_ru.json`, `dictionary_fr.json`: последние скачанные версии словарей. Обновление заменяет файл целиком. Если скачанного словаря нет или он повреждён, используются встроенные записи. Свои исправления храните в пользовательском словаре. Пустые значения пропускаются.
+- `cache_v3_<language>.json`: кэш онлайн-переводов с учётом регистра, выбранного провайдера и канала. Обычные результаты хранятся до семи дней, резервные переводы Google — до одной минуты. При отключении записи чата и NPC на диск их строки удаляются из кэшей v2 и v3 всех языков. Старые форматы исключены из поиска.
 
 В настройках можно проверить локальный словарь на выбранной фразе, увидеть источник совпадения и ошибки подстановок в пользовательских правилах. Ключи DeepL и Yandex хранятся раздельно. Ключ из старой конфигурации относится к ранее выбранному платному провайдеру, если для него ещё нет ключа. Ключ с неизвестным назначением сохраняется отдельно и остаётся вне запросов.
 
@@ -102,7 +105,7 @@
 
 Проверьте язык, переключатели, Shift и настройку «Только на Hypixel». Выполните `/translator reload`, при необходимости `/translator clear-cache`. Команда `/translator test` проверяет выбранный провайдер и его ключ.
 
-При падении на старте проверьте соответствие JAR и зависимостей версии игры. Падение scoreboard из 1.2.0 исправлено в 1.2.1; обновитесь до 1.3.0 для исправлений совместимости. В [новом issue](https://github.com/fridorin/Skyblock-Translator-Mod/issues/new) укажите версии игры, мода, библиотек и приложите очищенный от личных данных crash report.
+При падении на старте проверьте соответствие JAR и зависимостей версии игры. Падение scoreboard из 1.2.0 исправлено в 1.2.1; обновитесь до 1.4.0 для исправлений совместимости. В [новом issue](https://github.com/fridorin/Skyblock-Translator-Mod/issues/new) укажите версии игры, мода, библиотек и приложите очищенный от личных данных crash report.
 
 <a id="building"></a>
 ## Сборка и выпуск
@@ -110,8 +113,8 @@
 Запускайте Gradle на JDK 25. Toolchains автоматически предоставляют Java 21 для Minecraft 1.21.11. Нужен интернет для зависимостей.
 
 ```sh
-./gradlew :1.21.11:build :26.1.2:build :26.2:build :26.3:build
-./gradlew :26.3:runClient
+./gradlew :1.21.11:build :26.1.2:build :26.2:build :26.3:build :26.4:build
+./gradlew :26.4:runClient
 python scripts/check_project.py
 python scripts/check_jars.py
 python scripts/check_project.py --online
@@ -121,6 +124,6 @@ python scripts/check_project.py --online
 
 На Windows используйте `gradlew.bat`. Готовые файлы: `versions/<minecraft>/build/libs/`; для релиза берётся JAR без `sources`/`dev`. Общий код находится в `src/main`; сгенерированные файлы в `versions/*/build` не редактируются.
 
-Версия задаётся в [stonecutter.properties.toml](stonecutter.properties.toml). После проверок добавляется changelog `release-notes/v<version>.md` и отправляется тег `v<version>`. [GitHub Actions](https://github.com/fridorin/Skyblock-Translator-Mod/actions) публикует GitHub Release, затем четыре версии на Modrinth и обновляет описание проекта. Секрет `MODRINTH_TOKEN` должен иметь права `Create versions`, а для синхронизации описания — ещё `Write projects`. Токен нельзя добавлять в код.
+Укажите новую версию в [stonecutter.properties.toml](stonecutter.properties.toml) и добавьте `release-notes/v<version>.md`. Когда изменения попадут в `main`, [GitHub Actions](https://github.com/fridorin/Skyblock-Translator-Mod/actions) соберёт и проверит все варианты, создаст тег и GitHub Release с ченджлогом, JAR и контрольными суммами SHA-256. Тот же запуск опубликует каждый проверенный JAR с ченджлогом на Modrinth и обновит описание проекта. Версия, закреплённая за более ранним коммитом, пропускается. Секрет `MODRINTH_TOKEN` должен иметь права `Create versions` и `Write projects`. Токен хранится в секретах репозитория.
 
-Список изменений доступен в [заметках к 1.3.0](release-notes/v1.3.0.md). [Описание Modrinth](modrinth_description.md) обновляется при выпуске. Лицензия: [MIT](LICENSE).
+Список изменений доступен в [заметках к 1.4.0](release-notes/v1.4.0.md). [Описание Modrinth](modrinth_description.md) обновляется при выпуске. Лицензия: [MIT](LICENSE).

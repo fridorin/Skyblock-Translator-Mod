@@ -32,6 +32,9 @@ public class MixinTargetTest {
         MethodNode draw = screen.methods.stream()
                 .filter(method -> List.of("render", "extractRenderState").contains(method.name))
                 .findFirst().orElseThrow();
+        ClassNode parent = read(screen.superName);
+        assertTrue("Minecraft must invoke the key capture screen's draw method", parent.methods.stream()
+                .anyMatch(method -> method.name.equals(draw.name) && method.desc.equals(draw.desc)));
         boolean drawsBackgroundTwice = java.util.Arrays.stream(draw.instructions.toArray())
                 .filter(MethodInsnNode.class::isInstance)
                 .map(MethodInsnNode.class::cast)

@@ -410,10 +410,10 @@ public class TranslatorModClient implements ClientModInitializer {
                     return 1;
                 });
 
-            dispatcher.register(command);
-
+            var registered = dispatcher.register(command);
             dispatcher.register(ClientCommandManager.literal("переводчик")
-                .redirect(dispatcher.getRoot().getChild("translator"))
+                .executes(registered.getCommand())
+                .redirect(registered)
             );
         });
     }
@@ -421,10 +421,10 @@ public class TranslatorModClient implements ClientModInitializer {
     public static String componentToLegacy(Component component) {
         if (component == null) return "";
         StringBuilder sb = new StringBuilder();
-        component.visit((style, content) -> {
+        ChatPresentation.visitStyled(component, (style, content) -> {
             sb.append(styleToLegacyCodes(style)).append(content);
             return java.util.Optional.empty();
-        }, Style.EMPTY);
+        });
         return sb.toString();
     }
 

@@ -12,10 +12,13 @@ import ru.fridorin.translator.config.TranslatorConfigManager;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.http.HttpHeaders;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
@@ -135,6 +138,15 @@ public class TranslationServiceTest {
         assertEquals(0, googleCalls.get());
         assertEquals(10_000, TranslationService.retryDelayMillis("Thu, 01 Jan 1970 00:00:10 GMT", 0));
         assertEquals(30_000, TranslationService.retryDelayMillis("invalid", 0));
+    }
+
+    @Test
+    public void detectsGoogleRateLimitRedirects() {
+        assertTrue(TranslationService.isGoogleThrottleRedirect(HttpHeaders.of(
+                Map.of("location", List.of("https://www.google.com/sorry/index?continue=example")), (name, value) -> true)));
+        assertFalse(TranslationService.isGoogleThrottleRedirect(HttpHeaders.of(
+                Map.of("Location", List.of("https://accounts.google.com/")), (name, value) -> true)));
+        assertFalse(TranslationService.isGoogleThrottleRedirect(HttpHeaders.of(Map.of(), (name, value) -> true)));
     }
 
     @Test

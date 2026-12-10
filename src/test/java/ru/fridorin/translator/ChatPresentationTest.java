@@ -54,10 +54,10 @@ public class ChatPresentationTest {
 
     private static Map<String, Style> stylesOf(Component component) {
         Map<String, Style> styles = new LinkedHashMap<>();
-        component.visit((style, text) -> {
+        ChatPresentation.visitStyled(component, (style, text) -> {
             styles.put(text, style);
             return Optional.empty();
-        }, Style.EMPTY);
+        });
         return styles;
     }
 }

@@ -20,12 +20,12 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 public class TranslationCache {
     private static final Logger LOGGER = LoggerFactory.getLogger(TranslationCache.class);
@@ -37,11 +37,18 @@ public class TranslationCache {
 
     // An escaped JSON character takes at most six bytes. The minimum weight also caps entry count.
     private static final long TTL_MILLIS = TimeUnit.DAYS.toMillis(7);
-    private static final int ENTRY_OVERHEAD = 192;
+    private static final long FALLBACK_TTL_MILLIS = TimeUnit.MINUTES.toMillis(1);
+    private static final int ENTRY_OVERHEAD = 224;
+    private static final Pattern SCOPED_CACHE_FILE = Pattern.compile("cache_v[23]_[a-z]{2,3}(?:-[a-z0-9]{2,8})*\\.json");
 
-    private record Entry(String text, String provider, TranslationScope scope, long expiresAt, boolean persistable) {
+    private record Entry(String text, String requestedProvider, String provider, TranslationScope scope,
+                         long expiresAt, boolean persistable) {
         boolean validAt(long now) {
             return expiresAt > now && expiresAt - now <= TTL_MILLIS;
+        }
+
+        boolean isFallback() {
+            return !provider.equals(requestedProvider);
         }
     }
 
@@ -63,6 +70,8 @@ public class TranslationCache {
     private static long clearGeneration;
     private static ScheduledFuture<?> pendingSaveTask;
     private static boolean dirty;
+    private static boolean chatPersistenceEnabled;
+    private static boolean purgeChatRequested;
 
     public static void loadForLanguage(String language) {
         String normalized = TranslatorConfigManager.normalizeLanguage(language);
@@ -72,11 +81,12 @@ public class TranslationCache {
 
     static void loadForLanguage(Path directory, String language) {
         synchronized (STORAGE_LOCK) {
-            Path file = directory.resolve("cache_v2_" + language + ".json");
+            Path file = directory.resolve("cache_v3_" + language + ".json");
             // Block writes to the previous cache while saving its final snapshot.
             long originalClearGeneration;
             Snapshot previous;
             synchronized (CACHE_LOCK) {
+                updatePersistencePolicy();
                 previous = takeSnapshot();
                 CACHE.invalidateAll();
                 activeLanguage = language;
@@ -85,13 +95,16 @@ public class TranslationCache {
                 TranslatorModClient.clearComponentCache();
             }
             persist(previous);
+            purgeSavedChatIfRequested(directory);
 
             Map<String, Entry> loaded = readCache(file, language);
             synchronized (CACHE_LOCK) {
                 if (originalClearGeneration != clearGeneration) return;
                 var config = TranslatorConfigManager.getConfig();
                 loaded.forEach((key, entry) -> {
-                    if (entry.scope().mayPersist(config)) CACHE.asMap().putIfAbsent(key, entry);
+                    if (entry.scope().mayPersist(config) && (!purgeChatRequested || !isChat(entry))) {
+                        CACHE.asMap().putIfAbsent(key, entry);
+                    }
                     else dirty = true;
                 });
                 if (dirty) scheduleSaveLocked();
@@ -108,14 +121,16 @@ public class TranslationCache {
             if (!activeLanguage.equals(config.targetLanguage)) return null;
             Entry entry = CACHE.getIfPresent(key);
             if (entry == null) return null;
-            if (entry.validAt(System.currentTimeMillis())) return entry.text();
-            CACHE.invalidate(key);
-            return null;
+            if (!entry.validAt(System.currentTimeMillis())) {
+                CACHE.invalidate(key);
+                return null;
+            }
+            return !entry.isFallback() || config.allowGoogleFallback ? entry.text() : null;
         }
     }
 
     public static void put(String original, String translated, String language, long generation,
-                           String provider, TranslationScope scope) {
+                           String requestedProvider, String provider, TranslationScope scope) {
         if (original == null || translated == null || language == null) return;
         String value = translated.trim();
         if (!validEntry(original.strip(), value, language)) return;
@@ -124,9 +139,11 @@ public class TranslationCache {
             if (!activeLanguage.equals(language) || !language.equals(config.targetLanguage)
                     || !scope.allowsOnline(config)
                     || generation != TranslatorModClient.getCacheGeneration()) return;
-            String key = cacheKey(original, provider, scope);
+            String key = cacheKey(original, requestedProvider, scope);
             boolean persistable = scope.mayPersist(config);
-            CACHE.put(key, new Entry(value, provider, scope, System.currentTimeMillis() + TTL_MILLIS, persistable));
+            long ttl = provider.equals(requestedProvider) ? TTL_MILLIS : FALLBACK_TTL_MILLIS;
+            CACHE.put(key, new Entry(value, requestedProvider, provider, scope,
+                    System.currentTimeMillis() + ttl, persistable));
             if (persistable) {
                 dirty = true;
                 scheduleSaveLocked();
@@ -135,17 +152,59 @@ public class TranslationCache {
     }
 
     private static String cacheKey(String text, String provider, TranslationScope scope) {
-        return provider + ":" + scope.name() + ":" + text.strip().toLowerCase(Locale.ROOT);
+        return provider + ":" + scope.name() + ":" + text.strip();
     }
 
     public static void refreshPersistence() {
         synchronized (CACHE_LOCK) {
-            var config = TranslatorConfigManager.getConfig();
-            if (config.persistChatCache || cacheFile == null) return;
-            boolean removed = CACHE.asMap().values().removeIf(entry -> entry.persistable() && !entry.scope().mayPersist(config));
-            if (removed) {
-                dirty = true;
-                scheduleSaveLocked();
+            updatePersistencePolicy();
+            if (purgeChatRequested && cacheFile != null) scheduleSaveLocked();
+        }
+    }
+
+    private static void updatePersistencePolicy() {
+        boolean enabled = TranslatorConfigManager.getConfig().persistChatCache;
+        if (!enabled && (chatPersistenceEnabled || cacheFile == null)) {
+            dirty |= CACHE.asMap().values().removeIf(entry -> entry.persistable() && isChat(entry));
+            purgeChatRequested = true;
+        }
+        chatPersistenceEnabled = enabled;
+    }
+
+    private static boolean isChat(Entry entry) {
+        return entry.scope() == TranslationScope.CHAT || entry.scope() == TranslationScope.NPC
+                || entry.scope() == TranslationScope.OUTGOING;
+    }
+
+    // Called with STORAGE_LOCK held, so a save cannot restore entries being purged.
+    private static void purgeSavedChatIfRequested(Path directory) {
+        synchronized (CACHE_LOCK) {
+            if (!purgeChatRequested) return;
+            purgeChatRequested = false;
+        }
+        if (!Files.isDirectory(directory)) return;
+        boolean retry = false;
+        try (var files = Files.newDirectoryStream(directory, file ->
+                SCOPED_CACHE_FILE.matcher(file.getFileName().toString()).matches()
+                        && Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS))) {
+            for (Path file : files) {
+                try {
+                    Map<String, Entry> entries = readEntries(file);
+                    if (entries != null && entries.values().removeIf(entry -> entry != null && isChat(entry))) {
+                        retry |= !persist(new Snapshot(file, entries));
+                    }
+                } catch (IOException | JsonParseException error) {
+                    LOGGER.warn("Could not remove chat entries from {}", file.getFileName());
+                    retry = true;
+                }
+            }
+        } catch (IOException | java.nio.file.DirectoryIteratorException error) {
+            LOGGER.warn("Could not enumerate translation cache files");
+            retry = true;
+        }
+        if (retry) {
+            synchronized (CACHE_LOCK) {
+                purgeChatRequested = true;
             }
         }
     }
@@ -161,15 +220,16 @@ public class TranslationCache {
         Map<String, Entry> result = new LinkedHashMap<>();
         long now = System.currentTimeMillis();
         try {
-            Map<String, Entry> stored = GSON.fromJson(AtomicFiles.read(file, MAX_FILE_BYTES), ENTRIES_TYPE.getType());
+            Map<String, Entry> stored = readEntries(file);
             if (stored != null) {
                 for (Map.Entry<String, Entry> pair : stored.entrySet()) {
                     if (result.size() >= MAX_ENTRIES) break;
                     String key = pair.getKey();
                     Entry entry = pair.getValue();
                     if (key == null || entry == null || entry.scope() == null || entry.provider() == null
+                            || entry.requestedProvider() == null || entry.isFallback() && !"GOOGLE_FREE".equals(entry.provider())
                             || entry.text() == null || !entry.persistable() || !entry.validAt(now)) continue;
-                    String prefix = entry.provider() + ":" + entry.scope().name() + ":";
+                    String prefix = entry.requestedProvider() + ":" + entry.scope().name() + ":";
                     if (key.startsWith(prefix) && prefix.length() < 64
                             && validEntry(key.substring(prefix.length()), entry.text(), language)) {
                         result.put(key, entry);
@@ -180,6 +240,10 @@ public class TranslationCache {
             LOGGER.warn("Could not load the translation cache");
         }
         return result;
+    }
+
+    private static Map<String, Entry> readEntries(Path file) throws IOException {
+        return GSON.fromJson(AtomicFiles.read(file, MAX_FILE_BYTES), ENTRIES_TYPE.getType());
     }
 
     private record Snapshot(Path file, Map<String, Entry> entries) { }
@@ -212,9 +276,14 @@ public class TranslationCache {
 
     private static void save() {
         synchronized (STORAGE_LOCK) {
-            Snapshot snapshot;
+            Path directory;
             synchronized (CACHE_LOCK) {
                 pendingSaveTask = null;
+                directory = cacheFile == null ? null : cacheFile.getParent();
+            }
+            if (directory != null) purgeSavedChatIfRequested(directory);
+            Snapshot snapshot;
+            synchronized (CACHE_LOCK) {
                 snapshot = takeSnapshot();
             }
             if (!persist(snapshot)) {

@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.Optional;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -11,6 +12,13 @@ import net.minecraft.network.chat.TextColor;
 
 final class ChatPresentation {
     private ChatPresentation() {}
+
+    static <T> Optional<T> visitStyled(Component component, FormattedText.StyledContentConsumer<T> visitor) {
+        //? if <26.4 {
+        return component.visit(visitor, Style.EMPTY);
+        //?} else
+        /*return component.visitUnbounded(visitor, Style.EMPTY);*/
+    }
 
     static Component format(Component original, Component translated, String mode, String language,
                             boolean showHoverOriginal) {
@@ -29,7 +37,7 @@ final class ChatPresentation {
                     .append(Component.literal(")").withStyle(ChatFormatting.GRAY));
         }
 
-        TextColor color = original.visit((style, text) -> Optional.ofNullable(style.getColor()), Style.EMPTY)
+        TextColor color = visitStyled(original, (style, text) -> Optional.ofNullable(style.getColor()))
                 .orElse(TextColor.fromLegacyFormat(ChatFormatting.GRAY));
         String lineStart = "APPEND".equals(mode) ? "\n " : "\n";
         String prefix = lineStart + "↳ [" + language.toUpperCase(Locale.ROOT) + "] ";
@@ -38,24 +46,24 @@ final class ChatPresentation {
     }
 
     static boolean hasInteractions(Component component) {
-        return component.visit((style, text) -> {
+        return visitStyled(component, (style, text) -> {
             if (style.getClickEvent() != null || style.getHoverEvent() != null || style.getInsertion() != null) {
                 return Optional.of(true);
             }
             return Optional.<Boolean>empty();
-        }, Style.EMPTY).orElse(false);
+        }).orElse(false);
     }
 
     /** Returns null when applying one interaction to the translation would change its scope. */
     static Style commonInteractions(Component component) {
         Style[] common = {null};
-        boolean mixed = component.visit((style, text) -> {
+        boolean mixed = visitStyled(component, (style, text) -> {
             if (text.isEmpty()) return Optional.<Boolean>empty();
             Style interactions = Style.EMPTY.withClickEvent(style.getClickEvent())
                     .withHoverEvent(style.getHoverEvent()).withInsertion(style.getInsertion());
             if (common[0] == null) common[0] = interactions;
             return common[0].equals(interactions) ? Optional.empty() : Optional.of(true);
-        }, Style.EMPTY).orElse(false);
+        }).orElse(false);
         if (mixed) return null;
         return common[0] == null ? Style.EMPTY : common[0];
     }

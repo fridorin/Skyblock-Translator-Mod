@@ -22,8 +22,10 @@ public class KeyBindCaptureScreen extends Screen {
     @Override
     //? if <26.1 {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-    //?} else {
+    //?} else if <26.4 {
     /*public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    *///?} else {
+    /*public void extractRenderState(GuiGraphics graphics) {
     *///?}
 
         Component prompt = Component.translatable("gui.skyblock_translator.key_capture.prompt",
@@ -34,8 +36,10 @@ public class KeyBindCaptureScreen extends Screen {
 
         //? if <26.1 {
         super.render(graphics, mouseX, mouseY, delta);
-        //?} else
-        /*super.extractRenderState(graphics, mouseX, mouseY, delta);*/
+        //?} else if <26.4 {
+        /*super.extractRenderState(graphics, mouseX, mouseY, delta);
+        *///?} else
+        /*super.extractRenderState(graphics);*/
     }
 
     @Override

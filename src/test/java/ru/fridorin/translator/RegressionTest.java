@@ -76,8 +76,9 @@ public class RegressionTest {
                 language.setAccessible(true);
                 language.set(null, "fr");
             } catch (ReflectiveOperationException error) { throw new AssertionError(error); }
-            TranslationCache.put("ITEM", "Objet", "fr", TranslatorModClient.getCacheGeneration(), "GOOGLE_FREE", TranslationScope.WORLD);
-            assertEquals("Objet", TranslationCache.get("item", TranslationScope.WORLD));
+            TranslationCache.put("ITEM", "Objet", "fr", TranslatorModClient.getCacheGeneration(), "GOOGLE_FREE", "GOOGLE_FREE", TranslationScope.WORLD);
+            assertEquals("Objet", TranslationCache.get("ITEM", TranslationScope.WORLD));
+            assertNull(TranslationCache.get("item", TranslationScope.WORLD));
         } finally {
             Locale.setDefault(original);
         }
@@ -128,9 +129,9 @@ public class RegressionTest {
     public void staleTranslationsCannotRepopulateClearedCache() {
         long generation = TranslatorModClient.getCacheGeneration();
         TranslatorModClient.clearComponentCache();
-        TranslationCache.put("Stale phrase", "Старая фраза", "ru", generation, "GOOGLE_FREE", TranslationScope.WORLD);
+        TranslationCache.put("Stale phrase", "Старая фраза", "ru", generation, "GOOGLE_FREE", "GOOGLE_FREE", TranslationScope.WORLD);
         assertNull(TranslationCache.get("Stale phrase", TranslationScope.WORLD));
-        TranslationCache.put("Fresh phrase", "Новая фраза", "ru", TranslatorModClient.getCacheGeneration(), "GOOGLE_FREE", TranslationScope.WORLD);
+        TranslationCache.put("Fresh phrase", "Новая фраза", "ru", TranslatorModClient.getCacheGeneration(), "GOOGLE_FREE", "GOOGLE_FREE", TranslationScope.WORLD);
         assertEquals("Новая фраза", TranslationCache.get("Fresh phrase", TranslationScope.WORLD));
         TranslatorConfigManager.getConfig().targetLanguage = "fr";
         assertNull(TranslationCache.get("Fresh phrase", TranslationScope.WORLD));

@@ -1,10 +1,10 @@
 # SkyBlock Translator
 
-Mod Fabric côté client pour traduire Hypixel SkyBlock. Version actuelle : **1.3.0**.
+Mod Fabric côté client pour traduire Hypixel SkyBlock. Version actuelle : **1.4.0**.
 
 [Modrinth](https://modrinth.com/mod/skyblock-translator) · [GitHub](https://github.com/fridorin/Skyblock-Translator-Mod) · [Releases](https://github.com/fridorin/Skyblock-Translator-Mod/releases) · [Issues](https://github.com/fridorin/Skyblock-Translator-Mod/issues)
 
-[English](README.md) · [Русский](README_ru.md) · [Français](README_fr.md)
+[![English](https://img.shields.io/badge/English-30363d?style=flat-square)](README.md) [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-30363d?style=flat-square)](README_ru.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-30363d?style=flat-square)](README_fr.md)
 
 [Installation](#installation) · [Fonctions](#features) · [Commandes](#commands) · [Services](#providers) · [Dictionnaires](#dictionaries) · [Dépannage](#troubleshooting) · [Compilation](#building)
 
@@ -17,12 +17,15 @@ Installez [Fabric Loader](https://fabricmc.net/use/installer/) **0.19.5 ou ulté
 
 | Minecraft | Java | Fabric API ≥ | YACL ≥ |
 | --- | --- | --- | --- |
-| 1.21.11 | 21 | 0.141.6 | 3.8.2 |
-| 26.1.2 | 25 | 0.155.3 | 3.9.7 |
-| 26.2 | 25 | 0.161.0 | 3.9.7 |
-| 26.3 | 25 | 0.166.2 | 3.9.7 |
+| 1.21.11 | 21 | 0.141.7 | 3.8.2 |
+| 26.1.2 | 25 | 0.155.4 | 3.9.12 |
+| 26.2 | 25 | 0.161.1 | 3.9.12 |
+| 26.3 | 25 | 0.169.0 | 3.9.12 |
+| 26.4 | 25 | [0.169.3](https://modrinth.com/mod/fabric-api/version/QTMtwM7B) | [3.9.12](https://modrinth.com/mod/yacl/version/f3Fh91cl) |
 
-Le tableau indique les versions minimales des bibliothèques ; leurs JAR ne sont pas interchangeables entre versions de Minecraft. Minecraft 26.3 est la dernière version stable prise en charge. Les snapshots ne sont pas pris en charge.
+Minecraft 26.4 requiert Fabric Loader **0.20.0 ou ultérieur**.
+
+Le tableau indique les versions minimales des bibliothèques ; leurs JAR ne sont pas interchangeables entre versions de Minecraft. Minecraft 26.4 est la dernière version stable prise en charge. Les snapshots ne sont pas pris en charge.
 
 <a id="features"></a>
 ## Fonctions et paramètres
@@ -83,8 +86,8 @@ Dossier : `.minecraft/config/skyblock_translator/`.
 
 - `config.json` : options, langue et identifiants du service.
 - `user_dictionary.json` : traductions personnelles partagées entre les langues sélectionnées ; adaptez-les à la langue actuelle.
-- `dictionary_ru.json`, `dictionary_fr.json` : dictionnaires téléchargés. Les mises à jour automatiques peuvent les modifier ; utilisez le dictionnaire personnel pour vos corrections.
-- `cache_v2_<language>.json` : traductions en ligne par service réel et par canal, valables sept jours. Le chat et les PNJ restent en mémoire par défaut. Les anciens fichiers restent sur le disque. Leurs entrées sont exclues des recherches faute d’indication du service et du canal.
+- `dictionary_ru.json`, `dictionary_fr.json` : derniers dictionnaires téléchargés. Une mise à jour remplace le fichier entier. En l’absence de fichier valide, le dictionnaire fourni est utilisé. Placez vos corrections dans le dictionnaire personnel. Les valeurs vides sont ignorées.
+- `cache_v3_<language>.json` : cache sensible à la casse, par fournisseur choisi et par canal. Les résultats directs expirent après sept jours et les résultats de secours Google après une minute. La désactivation de l’enregistrement du chat et des PNJ retire ces entrées des caches v2 et v3 de toutes les langues. Les anciens formats sont exclus des recherches.
 
 Le test du dictionnaire dans les réglages affiche le résultat local, sa source et les remplacements invalides dans les règles personnalisées. Les clés DeepL et Yandex sont distinctes. Une ancienne clé est attribuée au service payant précédemment sélectionné si sa clé est vide. Une clé sans attribution est conservée séparément et reste hors des requêtes.
 
@@ -102,7 +105,7 @@ Les clés `r:` sont des expressions régulières Java. Références de groupes :
 
 Vérifiez la langue, les interrupteurs, la touche Maj et « Uniquement sur Hypixel », puis `/translator reload`. Effacez les traductions obsolètes avec `/translator clear-cache`. Utilisez `/translator test` pour vérifier le service sélectionné et sa clé.
 
-En cas de plantage au démarrage, vérifiez la version du JAR et des dépendances. Le plantage du scoreboard de 1.2.0 a été corrigé en 1.2.1 ; installez la version 1.3.0 pour les correctifs de compatibilité. Joignez les versions du jeu, du mod et des bibliothèques ainsi qu'un rapport de plantage sans données personnelles à [un nouveau ticket](https://github.com/fridorin/Skyblock-Translator-Mod/issues/new).
+En cas de plantage au démarrage, vérifiez la version du JAR et des dépendances. Le plantage du scoreboard de 1.2.0 a été corrigé en 1.2.1 ; installez la version 1.4.0 pour les correctifs de compatibilité. Joignez les versions du jeu, du mod et des bibliothèques ainsi qu'un rapport de plantage sans données personnelles à [un nouveau ticket](https://github.com/fridorin/Skyblock-Translator-Mod/issues/new).
 
 <a id="building"></a>
 ## Compiler et publier
@@ -110,8 +113,8 @@ En cas de plantage au démarrage, vérifiez la version du JAR et des dépendance
 Lancez Gradle avec JDK 25. Les toolchains fournissent Java 21 pour Minecraft 1.21.11. Internet est nécessaire au téléchargement des dépendances.
 
 ```sh
-./gradlew :1.21.11:build :26.1.2:build :26.2:build :26.3:build
-./gradlew :26.3:runClient
+./gradlew :1.21.11:build :26.1.2:build :26.2:build :26.3:build :26.4:build
+./gradlew :26.4:runClient
 python scripts/check_project.py
 python scripts/check_jars.py
 python scripts/check_project.py --online
@@ -121,6 +124,6 @@ Les versions des dépendances du code source figurent dans `stonecutter.properti
 
 Sous Windows, utilisez `gradlew.bat`. Résultats : `versions/<minecraft>/build/libs/`. Les JAR `sources`/`dev` ne sont pas les fichiers de distribution. Le code partagé est dans `src/main` ; ne modifiez pas les sources générées sous `versions/*/build`.
 
-La version est définie dans [stonecutter.properties.toml](stonecutter.properties.toml). Ajoutez `release-notes/v<version>.md`, passez les vérifications, puis poussez le tag correspondant. [GitHub Actions](https://github.com/fridorin/Skyblock-Translator-Mod/actions) publie GitHub Release puis les quatre versions Modrinth et synchronise la description du projet. Le secret `MODRINTH_TOKEN` nécessite `Create versions` et, pour synchroniser la description, `Write projects`. Ne commitez jamais ce secret.
+Indiquez la nouvelle version dans [stonecutter.properties.toml](stonecutter.properties.toml) et ajoutez `release-notes/v<version>.md`. À l’arrivée des changements sur `main`, [GitHub Actions](https://github.com/fridorin/Skyblock-Translator-Mod/actions) compile et teste toutes les cibles, crée le tag et publie la version GitHub avec les notes, les JAR et leurs sommes SHA-256. Le même workflow publie chaque JAR vérifié sur Modrinth avec les notes et actualise la description du projet. Les versions associées à un commit antérieur sont ignorées. Le secret `MODRINTH_TOKEN` requiert `Create versions` et `Write projects`.
 
-Consultez les [notes de version 1.3.0](release-notes/v1.3.0.md). La [description Modrinth](modrinth_description.md) est synchronisée lors de la publication. Licence [MIT](LICENSE).
+Consultez les [notes de version 1.4.0](release-notes/v1.4.0.md). La [description Modrinth](modrinth_description.md) est synchronisée lors de la publication. Licence [MIT](LICENSE).

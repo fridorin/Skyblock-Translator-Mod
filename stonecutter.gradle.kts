@@ -1,6 +1,6 @@
 plugins {
     id("dev.kikugie.stonecutter")
-    id("net.fabricmc.fabric-loom-remap") version "1.19.4" apply false
+    id("net.fabricmc.fabric-loom-remap") version "1.19.7" apply false
 }
 
 // The version currently active for editing/running in the IDE.
@@ -44,5 +44,8 @@ stonecutter parameters {
 
         // 26.3 migrated from GLFW to SDL3: InputConstants.Type.KEYSYM renamed to KEYBOARD.
         string(current.parsed >= "26.3") { replace("InputConstants.Type.KEYSYM", "InputConstants.Type.KEYBOARD") }
+
+        // Screen now registers text labels with the same method as other widgets.
+        string(current.parsed >= "26.4") { replace("addRenderableOnly(new StringWidget(", "addRenderableWidget(new StringWidget(") }
     }
 }
