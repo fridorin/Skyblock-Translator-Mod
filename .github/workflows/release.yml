@@ -33,6 +33,10 @@ jobs:
       - run: chmod +x gradlew
       - name: Check documentation, JSON and localization
         run: python3 scripts/check_project.py
+      - name: Check publishing scripts
+        run: |
+          bash -n scripts/publish_github_release.sh
+          bash -n scripts/publish_modrinth.sh
       - name: Read release version and Minecraft variants
         id: variants
         run: |
@@ -62,7 +66,7 @@ jobs:
           path: versions/*/build/reports/tests/
 
   github-release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     concurrency: github-release-${{ needs.build.outputs.tag }}

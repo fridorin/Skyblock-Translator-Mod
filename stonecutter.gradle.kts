@@ -46,6 +46,6 @@ stonecutter parameters {
         string(current.parsed >= "26.3") { replace("InputConstants.Type.KEYSYM", "InputConstants.Type.KEYBOARD") }
 
         // Screen now registers text labels with the same method as other widgets.
-        string(current.parsed >= "26.4") { replace("addRenderableOnly(new StringWidget(", "addRenderableWidget(new StringWidget(") }
+        string(current.parsed >= "26.4") { replace("addRenderableOnly(", "addRenderableWidget(") }
     }
 }

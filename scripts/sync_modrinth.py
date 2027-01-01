@@ -15,7 +15,7 @@ def main():
     repo = "https://github.com/fridorin/Skyblock-Translator-Mod"
     payload = {
         "body": (root / "modrinth_description.md").read_text(encoding="utf-8"),
-        "description": "Client-side Fabric translation for Hypixel SkyBlock. Bundled Russian/French dictionaries and online translation for other phrases and languages.",
+        "description": "Translate Hypixel SkyBlock chat, NPC dialogue, item lore and menus on Fabric. Use built-in dictionaries, online services or experimental offline translation.",
         "source_url": repo,
         "issues_url": repo + "/issues",
         "wiki_url": repo + "/blob/main/README.md",

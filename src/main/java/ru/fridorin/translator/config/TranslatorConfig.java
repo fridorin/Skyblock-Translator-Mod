@@ -23,12 +23,35 @@ public class TranslatorConfig {
     public boolean translateRarity = true;
     public boolean translateItemNames = true;
     public boolean translateOutgoingChat = false;
+    public boolean draftAllMessages = false;
     public boolean showHoverOriginal = true;
     public boolean translateTabList = true;
     public boolean regexTranslation = true;
     public String chatDisplayMode = "SEPARATE_LINE";
     public volatile String targetLanguage = "ru";
     public volatile String apiProvider = "GOOGLE_FREE";
+    public static final java.util.List<String> PROVIDERS = java.util.List.of(
+            "GOOGLE_FREE", "BERGAMOT", "MYMEMORY", "GOOGLE_CLOUD", "DEEPL_FREE", "DEEPL_PRO",
+            "YANDEX", "AZURE", "LIBRETRANSLATE", "OPENAI", "GEMINI", "DEEPSEEK");
+    public java.util.Map<String, String> providerKeys = new java.util.LinkedHashMap<>();
+    public volatile int aiRequestsPerMinute = 12;
+    public volatile boolean autoUpdateDictionaries = true;
+
+    public static boolean needsKey(String provider) {
+        return !java.util.Set.of("GOOGLE_FREE", "BERGAMOT", "MYMEMORY").contains(provider);
+    }
+
+    public void setKey(String provider, String key) {
+        switch (provider) {
+            case "DEEPL_FREE" -> deeplApiKey = key;
+            case "YANDEX" -> yandexApiKey = key;
+            default -> {
+                if (key.isBlank()) providerKeys.remove(provider);
+                else providerKeys.put(provider, key);
+            }
+        }
+    }
+
     public volatile String deeplApiKey = "";
     public volatile String yandexApiKey = "";
     @com.google.gson.annotations.SerializedName("apiKey")
@@ -49,7 +72,7 @@ public class TranslatorConfig {
         return switch (provider) {
             case "DEEPL_FREE" -> deeplApiKey;
             case "YANDEX" -> yandexApiKey;
-            default -> "";
+            default -> providerKeys.getOrDefault(provider, "");
         };
     }
 

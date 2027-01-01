@@ -158,7 +158,7 @@ public class TranslatorModClient implements ClientModInitializer {
             updateChatSession(client);
             var connection = client.getConnection();
             if (connection == null) return true;
-            if (!outgoingTranslationEnabled() || !TranslationService.containsNonEnglishLetters(message)) return true;
+            if (!outgoingTranslationEnabled() || !OutgoingChatDraft.shouldDraft(message, TranslatorConfigManager.getConfig().draftAllMessages)) return true;
 
             var draft = outgoingDraft;
             if (!draft.begin(message)) {
@@ -251,13 +251,14 @@ public class TranslatorModClient implements ClientModInitializer {
                     .then(ClientCommandManager.argument("provider", StringArgumentType.string())
                         .executes(context -> {
                             String provider = StringArgumentType.getString(context, "provider").toUpperCase(java.util.Locale.ROOT);
-                            if (provider.equals("GOOGLE_FREE") || provider.equals("DEEPL_FREE") || provider.equals("YANDEX")) {
+                            if (TranslatorConfig.PROVIDERS.contains(provider)) {
                                 TranslatorConfig config = TranslatorConfigManager.getConfig();
                                 config.apiProvider = provider;
                                 TranslatorConfigManager.save();
                                 context.getSource().sendFeedback(Component.literal("§a[SkyBlock Translator] API Provider set to: " + provider));
                             } else {
-                                context.getSource().sendFeedback(Component.literal("§c[SkyBlock Translator] Invalid provider. Valid options: GOOGLE_FREE, DEEPL_FREE, YANDEX"));
+                                context.getSource().sendFeedback(Component.literal("§c[SkyBlock Translator] Invalid provider. Valid options: " + String.join(", ", TranslatorConfig.PROVIDERS)));
+                                return 0;
                             }
                             return 1;
                         }))
@@ -265,8 +266,7 @@ public class TranslatorModClient implements ClientModInitializer {
                 .then(ClientCommandManager.literal("clear-cache")
                     .executes(context -> {
                         TranslationCache.clear();
-                        clearComponentCache();
-                        context.getSource().sendFeedback(Component.literal("§a[SkyBlock Translator] Translation cache cleared."));
+                        context.getSource().sendFeedback(Component.translatable("gui.skyblock_translator.cache.cleared"));
                         return 1;
                     })
                 )
@@ -357,7 +357,13 @@ public class TranslatorModClient implements ClientModInitializer {
                 .then(ClientCommandManager.literal("update")
                     .executes(context -> {
                         TranslatorConfig config = TranslatorConfigManager.getConfig();
-                        context.getSource().sendFeedback(Component.literal("§a[SkyBlock Translator] Fetching latest dictionary from GitHub..."));
+                        if (config.localOnly || !SkyblockDictionary.supportsDownload(config.targetLanguage)) {
+                            context.getSource().sendFeedback(Component.translatable(config.localOnly
+                                    ? "gui.skyblock_translator.result.local_only"
+                                    : "gui.skyblock_translator.dictionary.unsupported"));
+                            return 0;
+                        }
+                        context.getSource().sendFeedback(Component.translatable("gui.skyblock_translator.dictionary.downloading"));
                         SkyblockDictionary.downloadDictionaryAsync(config.targetLanguage).thenAccept(size -> {
                             Minecraft client = Minecraft.getInstance();
                             client.execute(() -> {

@@ -6,7 +6,7 @@ public enum TranslationScope {
     CHAT, NPC, TOOLTIP, WORLD, OUTGOING;
 
     public boolean allowsOnline(TranslatorConfig config) {
-        if (config.localOnly) return false;
+        if (config.localOnly && !"BERGAMOT".equals(config.apiProvider)) return false;
         return switch (this) {
             case CHAT, OUTGOING -> config.onlineChat;
             case NPC -> config.onlineNpc;

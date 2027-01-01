@@ -8,6 +8,11 @@ final class OutgoingChatDraft {
     private String original;
     private String text;
 
+    static boolean shouldDraft(String message, boolean allMessages) {
+        return isValidChat(message) && (allMessages ||
+                ru.fridorin.translator.service.TranslationService.containsNonEnglishLetters(message));
+    }
+
     boolean begin(String message) {
         if (original != null) return false;
         original = message;

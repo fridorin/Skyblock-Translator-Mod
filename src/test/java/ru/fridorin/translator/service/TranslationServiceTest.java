@@ -45,6 +45,25 @@ public class TranslationServiceTest {
     }
 
     @Test
+    public void localProviderCannotFallBackOrAccessUnsupportedPairs() {
+        var request = TranslationService.requestApiTranslation("Hello", "BERGAMOT", "", "zz", () -> true,
+                ignored -> { throw new AssertionError("Unexpected network request"); });
+        assertThrows(ExecutionException.class, request::get);
+        var config = new TranslatorConfig();
+        config.apiProvider = "removed-provider";
+        TranslatorConfigManager.validate(config);
+        assertTrue(config.localOnly);
+        assertFalse(TranslationScope.CHAT.allowsOnline(config));
+        config.apiProvider = "bergamot";
+        TranslatorConfigManager.validate(config);
+        assertTrue(TranslationScope.CHAT.allowsOnline(config));
+        config.onlineChat = false;
+        assertFalse(TranslationScope.OUTGOING.allowsOnline(config));
+        assertFalse(TranslationScope.CHAT.allowsOnline(config));
+        assertTrue(TranslationScope.TOOLTIP.allowsOnline(config));
+    }
+
+    @Test
     public void deeplFallbackHandlesServerErrorWithoutForwardingTheKey() throws Exception {
         AtomicReference<String> deeplAuth = new AtomicReference<>();
         AtomicReference<String> deeplBody = new AtomicReference<>();
@@ -269,6 +288,53 @@ public class TranslationServiceTest {
         } finally {
             config.localOnly = local;
             config.onlineNpc = npc;
+        }
+    }
+
+    @Test
+    public void additionalProvidersUseTheirOwnCredentialsAndFormats() throws Exception {
+        server.createContext("/api.cognitive.microsofttranslator.com", e -> respond(e,
+                "westus".equals(e.getRequestHeaders().getFirst("Ocp-Apim-Subscription-Region")) &&
+                "secret".equals(e.getRequestHeaders().getFirst("Ocp-Apim-Subscription-Key")) ? 200 : 403,
+                "[{\"translations\":[{\"text\":\"Bonjour\"}]}]"));
+        server.createContext("/translation.googleapis.com", e -> respond(e,
+                "secret".equals(e.getRequestHeaders().getFirst("X-Goog-Api-Key")) ? 200 : 403,
+                "{\"data\":{\"translations\":[{\"translatedText\":\"Bonjour\"}]}}"));
+        server.createContext("/api.deepl.com", e -> respond(e,
+                "DeepL-Auth-Key secret".equals(e.getRequestHeaders().getFirst("Authorization")) ? 200 : 403,
+                "{\"translations\":[{\"text\":\"Bonjour\"}]}"));
+        server.createContext("/libretranslate.com", e -> respond(e,
+                new String(e.getRequestBody().readAllBytes(), StandardCharsets.UTF_8).contains("secret") ? 200 : 403,
+                "{\"translatedText\":\"Bonjour\"}"));
+        server.createContext("/api.mymemory.translated.net", e -> respond(e, 200,
+                "{\"responseStatus\":200,\"responseData\":{\"translatedText\":\"Bonjour\"}}"));
+        for (String id : List.of("GOOGLE_CLOUD", "DEEPL_PRO", "AZURE", "MYMEMORY", "LIBRETRANSLATE")) {
+            String key = id.equals("AZURE") ? "secret@westus" : id.equals("MYMEMORY") ? "" : "secret";
+            assertEquals(id, "Bonjour", translate(id, key, "Hello", "fr", false).get(5, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    public void cloudModelsRejectTruncatedResponses() throws Exception {
+        for (String host : List.of("api.openai.com", "generativelanguage.googleapis.com", "api.deepseek.com")) {
+            server.createContext("/" + host, e -> {
+                String body = new String(e.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                String reason = body.contains("truncate") ? "length" : "stop";
+                respond(e, "Bearer secret".equals(e.getRequestHeaders().getFirst("Authorization")) ? 200 : 403,
+                        "{\"choices\":[{\"message\":{\"content\":\"Bonjour\"},\"finish_reason\":\"" + reason + "\"}]}");
+            });
+        }
+        for (String id : List.of("OPENAI", "GEMINI", "DEEPSEEK")) {
+            assertEquals("Bonjour", translate(id, "secret", "Hello", "fr", true).get(5, TimeUnit.SECONDS));
+            assertFailure(translate(id, "secret", "truncate", "fr", true), "invalid translation");
+        }
+        var config = TranslatorConfigManager.getConfig();
+        int limit = config.aiRequestsPerMinute;
+        try {
+            config.aiRequestsPerMinute = 1;
+            assertFailure(translate("OPENAI", "secret", "Hello", "fr", true), "Cloud AI request limit");
+        } finally {
+            config.aiRequestsPerMinute = limit;
         }
     }
 

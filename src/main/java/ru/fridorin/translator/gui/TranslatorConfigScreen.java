@@ -6,6 +6,7 @@ import ru.fridorin.translator.cache.TranslationCache;
 import ru.fridorin.translator.TranslatorModClient;
 import ru.fridorin.translator.service.SkyblockDictionary;
 import ru.fridorin.translator.service.TranslationService;
+import ru.fridorin.translator.service.LocalTranslator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.AlertScreen;
 import net.minecraft.client.gui.screens.ConfirmScreen;
@@ -37,7 +38,7 @@ public class TranslatorConfigScreen {
         LANGUAGE_MAP.put("es", "Español (Spanish)");
         LANGUAGE_MAP.put("fr", "Français (French)");
         LANGUAGE_MAP.put("de", "Deutsch (German)");
-        LANGUAGE_MAP.put("zh", "中文 (Chinese)");
+        LANGUAGE_MAP.put("zh", "简体中文 (Simplified Chinese)");
         LANGUAGE_MAP.put("ja", "日本語 (Japanese)");
         LANGUAGE_MAP.put("ko", "한국어 (Korean)");
         LANGUAGE_MAP.put("pt", "Português (Portuguese)");
@@ -46,7 +47,7 @@ public class TranslatorConfigScreen {
         LANGUAGE_MAP.put("pl", "Polski (Polish)");
         LANGUAGE_MAP.put("uk", "Українська (Ukrainian)");
         LANGUAGE_MAP.put("be", "Беларуская (Belarusian)");
-        LANGUAGE_MAP.put("kk", "Қазақша (Kazakh)");
+        LANGUAGE_MAP.put("kk", "Қазақша (Kazakh · online)");
         LANGUAGE_MAP.put("ar", "العربية (Arabic)");
         LANGUAGE_MAP.put("hi", "हिन्दी (Hindi)");
         LANGUAGE_MAP.put("vi", "Tiếng Việt (Vietnamese)");
@@ -63,6 +64,14 @@ public class TranslatorConfigScreen {
         LANGUAGE_MAP.put("hu", "Magyar (Hungarian)");
         LANGUAGE_MAP.put("sk", "Slovenčina (Slovak)");
         LANGUAGE_MAP.put("id", "Bahasa Indonesia (Indonesian)");
+        LANGUAGE_MAP.put("zh-hant", "繁體中文 (Traditional Chinese)");
+        LANGUAGE_MAP.put("mt", "Malti (Maltese · → EN)");
+        LANGUAGE_MAP.put("nn", "Norsk nynorsk (Nynorsk · → EN)");
+        LocalTranslator.PAIRS.stream().map(pair -> pair.startsWith("en") ? pair.substring(2) : pair.substring(0, pair.length() - 2))
+                .distinct().sorted().forEach(code -> {
+            var locale = java.util.Locale.forLanguageTag(code);
+            LANGUAGE_MAP.putIfAbsent(code, locale.getDisplayName(locale) + " (" + locale.getDisplayName(java.util.Locale.ENGLISH) + ")");
+        });
     }
 
     private static Component translate(String key) {
@@ -76,7 +85,7 @@ public class TranslatorConfigScreen {
     static Option<String> languageOption(TranslatorConfig config) {
         var choices = new java.util.LinkedHashMap<String, String>();
         LANGUAGE_MAP.forEach((code, name) -> choices.put(name, code));
-        choices.putIfAbsent(config.targetLanguage, config.targetLanguage);
+        if (!LANGUAGE_MAP.containsKey(config.targetLanguage)) choices.put(config.targetLanguage, config.targetLanguage);
         return Option.<String>createBuilder()
                 .name(translate("opt.target_language"))
                 .binding(LANGUAGE_MAP.get("ru"), () -> LANGUAGE_MAP.getOrDefault(config.targetLanguage, config.targetLanguage),
@@ -97,11 +106,20 @@ public class TranslatorConfigScreen {
                 .description(OptionDescription.of(translate("opt.provider.desc")))
                 .binding("GOOGLE_FREE", () -> config.apiProvider, value -> config.apiProvider = value)
                 .controller(option -> CyclingListControllerBuilder.create(option)
-                        .values(List.of("GOOGLE_FREE", "DEEPL_FREE", "YANDEX"))
+                        .values(TranslatorConfig.PROVIDERS)
                         .formatValue(value -> switch (value) {
                             case "GOOGLE_FREE" -> translate("provider.google");
                             case "DEEPL_FREE" -> translate("provider.deepl");
+                            case "BERGAMOT" -> translate("provider.bergamot");
                             case "YANDEX" -> translate("provider.yandex");
+                            case "GOOGLE_CLOUD" -> Component.literal("Google Cloud");
+                            case "DEEPL_PRO" -> Component.literal("DeepL API Pro");
+                            case "AZURE" -> Component.literal("Microsoft Translator");
+                            case "LIBRETRANSLATE" -> Component.literal("LibreTranslate");
+                            case "MYMEMORY" -> Component.literal("MyMemory");
+                            case "OPENAI" -> Component.literal("OpenAI · GPT-5.4 nano");
+                            case "GEMINI" -> Component.literal("Gemini 3.1 Flash-Lite");
+                            case "DEEPSEEK" -> Component.literal("DeepSeek Flash");
                             default -> Component.literal(value);
                         })).build();
     }
@@ -126,21 +144,54 @@ public class TranslatorConfigScreen {
                 }).build();
     }
 
-    private static ButtonOption testProvider(Option<String> provider, Option<ApiKeyField> deepl,
-                                             Option<ApiKeyField> yandex, Option<Boolean> localOnly) {
+    private static String languageCode(Option<String> language) {
+        String selected = language.pendingValue();
+        return LANGUAGE_MAP.entrySet().stream().filter(entry -> entry.getValue().equals(selected))
+                .map(java.util.Map.Entry::getKey).findFirst().orElse(selected);
+    }
+
+    private static ButtonOption installModel(Option<String> language, Option<Boolean> localOnly, boolean outgoing) {
+        var title = translate(outgoing ? "local.outgoing" : "local.incoming");
+        return ButtonOption.createBuilder().name(title).description(OptionDescription.of(translate("local.desc")))
+                .action((screen, button) -> {
+                    Minecraft client = Minecraft.getInstance();
+                    String code = languageCode(language);
+                    String pair = outgoing ? code + "en" : "en" + code;
+                    Runnable close = () -> client.setScreen(screen);
+                    if (localOnly.pendingValue() || TranslatorConfigManager.getConfig().localOnly) {
+                        client.setScreen(new AlertScreen(close, title, translate("result.local_only")));
+                    } else if (!LocalTranslator.PAIRS.contains(pair)) {
+                        client.setScreen(new AlertScreen(close, title, translate("result.pair_unsupported")));
+                    } else {
+                        var prompt = translate("local.confirm", outgoing ? code : "en", outgoing ? "en" : code,
+                                LocalTranslator.downloadMB(pair));
+                        client.setScreen(new ConfirmScreen(confirmed -> {
+                            if (!confirmed) { close.run(); return; }
+                            var wait = new AlertScreen(close, title, translate("local.downloading"));
+                            client.setScreen(wait);
+                            LocalTranslator.install(pair).thenAccept(result -> client.schedule(() -> {
+                                if (TranslatorModClient.currentScreen(client) == wait) {
+                                    var message = result == TranslationService.FailureCategory.NONE
+                                            ? translate("local.ready") : TranslationService.failureLabel(result);
+                                    client.setScreen(new AlertScreen(close, title, message));
+                                }
+                            }));
+                        }, title, prompt));
+                    }
+                }).build();
+    }
+
+    private static ButtonOption testProvider(Option<String> provider, java.util.Map<String, Option<ApiKeyField>> keys,
+                                             Option<String> language, Option<Boolean> localOnly) {
         return ButtonOption.createBuilder().name(translate("provider.test")).action((screen, button) -> {
             String selected = provider.pendingValue();
-            String key = switch (selected) {
-                case "DEEPL_FREE" -> deepl.pendingValue().key();
-                case "YANDEX" -> yandex.pendingValue().key();
-                default -> "";
-            };
+            String key = keys.containsKey(selected) ? keys.get(selected).pendingValue().key() : "";
             Minecraft client = Minecraft.getInstance();
             var title = translate("provider.test");
             Runnable close = () -> client.setScreen(screen);
             var waitScreen = new AlertScreen(close, title, translate("provider.testing"));
             client.setScreen(waitScreen);
-            TranslationService.testConnectionAsync(selected, key, localOnly.pendingValue())
+            TranslationService.testConnectionAsync(selected, key, localOnly.pendingValue(), languageCode(language))
                     .thenAccept(result -> client.schedule(() -> {
                         if (TranslatorModClient.currentScreen(client) == waitScreen) {
                             var category = TranslationService.failureLabel(result);
@@ -186,9 +237,17 @@ public class TranslatorConfigScreen {
 
         String currentSettingsKey = keySettingsMapping != null ? keySettingsMapping.getTranslatedKeyMessage().getString() : "NONE";
         String currentToggleKey = keyToggleMapping != null ? keyToggleMapping.getTranslatedKeyMessage().getString() : "NONE";
-        var deepl = keyOption("opt.deepl_key", () -> config.deeplApiKey, value -> config.deeplApiKey = value);
-        var yandex = keyOption("opt.yandex_key", () -> config.yandexApiKey, value -> config.yandexApiKey = value);
+        var keys = new java.util.LinkedHashMap<String, Option<ApiKeyField>>();
+        var keyGroup = OptionGroup.createBuilder().name(translate("group.keys")).collapsed(true);
+        for (String id : TranslatorConfig.PROVIDERS) {
+            if (!TranslatorConfig.needsKey(id)) continue;
+            String name = id.equals("DEEPL_FREE") ? "deepl" : id.toLowerCase(java.util.Locale.ROOT);
+            var field = keyOption("opt." + name + "_key", () -> config.keyFor(id), value -> config.setKey(id, value.strip()));
+            keys.put(id, field);
+            keyGroup.option(revealKey("opt.reveal_" + name, field)).option(field);
+        }
         var provider = providerOption(config);
+        var language = languageOption(config);
         var localOnly = toggle("opt.local_only", false, () -> config.localOnly, value -> config.localOnly = value);
         String savedLanguage = config.targetLanguage;
         boolean savedLocalMode = config.localOnly;
@@ -207,8 +266,35 @@ public class TranslatorConfigScreen {
                 .tooltip(translate("cat.language.tooltip"))
                 .group(OptionGroup.createBuilder()
                     .name(translate("group.language_select"))
-                    .option(languageOption(config))
+                    .option(language)
                     .build())
+                .group(OptionGroup.createBuilder()
+                    .name(translate("group.api"))
+                    .option(provider)
+                    .option(testProvider(provider, keys, language, localOnly))
+                    .build())
+                .group(OptionGroup.createBuilder()
+                    .name(translate("group.local"))
+                    .option(installModel(language, localOnly, false))
+                    .option(installModel(language, localOnly, true))
+                    .build())
+                .group(OptionGroup.createBuilder()
+                    .name(translate("group.privacy"))
+                    .option(localOnly)
+                    .option(toggle("opt.auto_update", true, () -> config.autoUpdateDictionaries, value -> config.autoUpdateDictionaries = value))
+                    .option(Option.<Integer>createBuilder().name(translate("opt.ai_limit"))
+                        .description(OptionDescription.of(translate("opt.ai_limit.desc")))
+                        .binding(12, () -> config.aiRequestsPerMinute, value -> config.aiRequestsPerMinute = value)
+                        .controller(option -> dev.isxander.yacl3.api.controller.IntegerSliderControllerBuilder.create(option)
+                                .range(1, 60).step(1)).build())
+                    .option(toggle("opt.online_chat", true, () -> config.onlineChat, value -> config.onlineChat = value))
+                    .option(toggle("opt.online_npc", true, () -> config.onlineNpc, value -> config.onlineNpc = value))
+                    .option(toggle("opt.online_tooltips", true, () -> config.onlineTooltips, value -> config.onlineTooltips = value))
+                    .option(toggle("opt.online_world", true, () -> config.onlineWorld, value -> config.onlineWorld = value))
+                    .option(toggle("opt.online_fallback", false, () -> config.allowGoogleFallback, value -> config.allowGoogleFallback = value))
+                    .option(toggle("opt.persist_chat_cache", false, () -> config.persistChatCache, value -> config.persistChatCache = value))
+                    .build())
+                .group(keyGroup.build())
                 .build())
             
             
@@ -267,23 +353,6 @@ public class TranslatorConfigScreen {
                         .text(Component.literal(currentToggleKey))
                         .build())
                     .build())
-                
-                .group(OptionGroup.createBuilder()
-                    .name(translate("group.api"))
-                    .option(localOnly)
-                    .option(toggle("opt.online_chat", true, () -> config.onlineChat, value -> config.onlineChat = value))
-                    .option(toggle("opt.online_npc", true, () -> config.onlineNpc, value -> config.onlineNpc = value))
-                    .option(toggle("opt.online_tooltips", true, () -> config.onlineTooltips, value -> config.onlineTooltips = value))
-                    .option(toggle("opt.online_world", true, () -> config.onlineWorld, value -> config.onlineWorld = value))
-                    .option(toggle("opt.online_fallback", false, () -> config.allowGoogleFallback, value -> config.allowGoogleFallback = value))
-                    .option(toggle("opt.persist_chat_cache", false, () -> config.persistChatCache, value -> config.persistChatCache = value))
-                    .option(provider)
-                    .option(revealKey("opt.reveal_deepl", deepl))
-                    .option(deepl)
-                    .option(revealKey("opt.reveal_yandex", yandex))
-                    .option(yandex)
-                    .option(testProvider(provider, deepl, yandex, localOnly))
-                    .build())
                 .build())
             
             
@@ -330,6 +399,12 @@ public class TranslatorConfigScreen {
                         .name(translate("opt.outgoing"))
                         .description(OptionDescription.of(translate("opt.outgoing.desc")))
                         .binding(false, () -> config.translateOutgoingChat, val -> config.translateOutgoingChat = val)
+                        .controller(TickBoxControllerBuilder::create)
+                        .build())
+                    .option(Option.<Boolean>createBuilder()
+                        .name(translate("opt.draft_all"))
+                        .description(OptionDescription.of(translate("opt.draft_all.desc")))
+                        .binding(false, () -> config.draftAllMessages, val -> config.draftAllMessages = val)
                         .controller(TickBoxControllerBuilder::create)
                         .build())
                     .build())
@@ -559,9 +634,9 @@ public class TranslatorConfigScreen {
                             net.minecraft.client.Minecraft client = net.minecraft.client.Minecraft.getInstance();
                             if (client.player != null) {
                                 //? if <26.1 {
-                                client.player.displayClientMessage(Component.literal("§a[SkyBlock Translator] Translation cache cleared successfully! / Кэш переводов успешно очищен!"), false);
+                                client.player.displayClientMessage(translate("cache.cleared"), false);
                                 //?} else
-                                /*client.player.sendSystemMessage(Component.literal("§a[SkyBlock Translator] Translation cache cleared successfully! / Кэш переводов успешно очищен!"));*/
+                                /*client.player.sendSystemMessage(translate("cache.cleared"));*/
                             }
                         })
                         .build())
@@ -594,11 +669,6 @@ public class TranslatorConfigScreen {
                     .option(ButtonOption.createBuilder()
                         .name(translate("opt.report"))
                         .description(OptionDescription.of(translate("opt.report.desc")))
-                        .action((screen, option) -> ConfirmLinkScreen.confirmLinkNow(screen, ISSUES_PAGE))
-                        .build())
-                    .option(ButtonOption.createBuilder()
-                        .name(translate("opt.suggest_translation"))
-                        .description(OptionDescription.of(translate("opt.suggest_translation.desc")))
                         .action((screen, option) -> ConfirmLinkScreen.confirmLinkNow(screen, ISSUES_PAGE))
                         .build())
                     .build())

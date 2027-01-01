@@ -9,6 +9,7 @@ from urllib.error import HTTPError, URLError
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import argparse
+import html
 import json
 import re
 import sys
@@ -66,6 +67,14 @@ def main():
     warnings = []
     metadata = tomllib.loads((ROOT / "stonecutter.properties.toml").read_text(encoding="utf-8"))
     version = metadata["mod"]["version"]
+    variants = {mc: value for mc, value in metadata.items() if "mc_releases" in value.get("mod", {})}
+    settings = (ROOT / "settings.gradle.kts").read_text(encoding="utf-8")
+    declared = re.search(r"versions\(([^)]*)\)", settings)
+    if not declared or re.findall(r'"([^"]+)"', declared[1]) != list(variants):
+        errors.append("Stonecutter targets differ from the release matrix")
+    releases = [mc for variant in variants.values() for mc in variant["mod"]["mc_releases"]]
+    if len(releases) != len(set(releases)):
+        errors.append("Multiple JARs target the same Minecraft release")
     notes = ROOT / "release-notes" / f"v{version}.md"
     if not notes.is_file():
         errors.append(f"Missing release notes: {notes.name}")
@@ -77,7 +86,17 @@ def main():
         if document.name.startswith("README") or document.name == "modrinth_description.md":
             if version not in text:
                 errors.append(f"{document.name}: missing current version {version}")
-        for target in re.findall(r"\]\(([^\s)]+)\)", text):
+            for mc, variant in variants.items():
+                if document.name.startswith("README"):
+                    java = 21 if mc == "1.21.11" else 25
+                    api, yacl = (variant["deps"][dep].split("+")[0] for dep in ("fabric_api", "yacl"))
+                    if f"| {mc} | {java} | {api} | {yacl} |" not in text:
+                        errors.append(f"{document.name}: outdated dependency row for {mc}")
+                elif not re.search(rf"(?<![\d.]){re.escape(mc)}(?![\d.])", text):
+                    errors.append(f"{document.name}: missing Minecraft version {mc}")
+        targets = re.findall(r"\]\(([^\s)]+)\)", text)
+        targets.extend(html.unescape(url) for url in re.findall(r'<(?:a|img)\b[^>]*\b(?:href|src)="([^"]+)"', text))
+        for target in targets:
             if target.startswith(repo_prefix):
                 # Check main-branch links against the checkout, including new files before push.
                 target = target[len(repo_prefix):]
@@ -102,14 +121,16 @@ def main():
             parsed_json[file] = json.loads(file.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
         except ValueError as error:
             errors.append(f"{file.relative_to(ROOT)}: {error}")
-    for lang in ("ru", "fr"):
+    for lang in ("ru", "fr", "vi"):
         source = ROOT / "dictionaries" / f"dictionary_{lang}.json"
         bundled = resources / "dictionary" / source.name
-        if source in parsed_json and bundled in parsed_json and parsed_json[source] != parsed_json[bundled]:
+        if source not in parsed_json or bundled not in parsed_json or parsed_json[source] != parsed_json[bundled]:
             errors.append(f"Bundled and downloadable {lang} dictionaries differ")
     base = parsed_json.get(resources / "lang/en_us.json", {})
     for locale in ("ru_ru", "fr_fr"):
         localized = parsed_json.get(resources / f"lang/{locale}.json", {})
+        if any("??" in value or "\ufffd" in value for value in localized.values()):
+            errors.append(f"Possible encoding damage in {locale}")
         if set(localized) != set(base):
             errors.append(f"Localization keys differ: {locale}")
         for key in set(localized) & set(base):
@@ -118,6 +139,11 @@ def main():
     sources = "\n".join(file.read_text(encoding="utf-8") for file in (ROOT / "src/main/java").rglob("*.java"))
     gui_keys = {"gui.skyblock_translator." + key for key in re.findall(r'translate\("([^"]+)"', sources)}
     gui_keys.update(re.findall(r'translatable\("(gui\.skyblock_translator\.[^"]+)"(?=\s*[,\)])', sources))
+    # These option labels are composed dynamically by the settings screen.
+    for provider in ("deepl", "deepl_pro", "azure", "yandex", "libretranslate", "google_cloud", "openai", "gemini", "deepseek"):
+        gui_keys.update((f"gui.skyblock_translator.opt.{provider}_key", f"gui.skyblock_translator.opt.reveal_{provider}"))
+    gui_keys.update("gui.skyblock_translator.dictionary." + key for key in
+                    ("test", "sample", "translation", "save", "saved", "save_failed", "check", "suggest", "back", "privacy"))
     if gui_keys - set(base):
         errors.append(f"Missing GUI strings: {sorted(gui_keys - set(base))}")
     if args.online:

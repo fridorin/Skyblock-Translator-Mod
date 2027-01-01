@@ -21,7 +21,7 @@ public class TranslatorConfigManager {
     private static final Gson GSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
     private static final int MAX_CONFIG_BYTES = 64 * 1024;
     private static final Pattern LANGUAGE = Pattern.compile("[a-z]{2,3}(?:-[a-z0-9]{2,8})*");
-    private static final Set<String> PROVIDERS = Set.of("GOOGLE_FREE", "DEEPL_FREE", "YANDEX");
+    private static final Set<String> PROVIDERS = Set.copyOf(TranslatorConfig.PROVIDERS);
     private static final Set<String> DISPLAY_MODES = Set.of("SEPARATE_LINE", "APPEND", "INLINE", "REPLACE");
     private static Path configFile;
     private static volatile TranslatorConfig config = new TranslatorConfig();
@@ -34,7 +34,14 @@ public class TranslatorConfigManager {
 
     public static void validate(TranslatorConfig value) {
         value.targetLanguage = normalizeLanguage(value.targetLanguage);
+        // An unknown or removed provider must not silently route private text to Google.
+        if (value.apiProvider == null || !PROVIDERS.contains(value.apiProvider.trim().toUpperCase(Locale.ROOT))) {
+            value.localOnly = true;
+        }
         value.apiProvider = normalizeOption(value.apiProvider, PROVIDERS, "GOOGLE_FREE");
+        value.aiRequestsPerMinute = Math.clamp(value.aiRequestsPerMinute, 1, 60);
+        if (value.providerKeys == null) value.providerKeys = new java.util.LinkedHashMap<>();
+        value.providerKeys.entrySet().removeIf(entry -> entry.getValue() == null);
         if (value.deeplApiKey == null) value.deeplApiKey = "";
         if (value.yandexApiKey == null) value.yandexApiKey = "";
         if (value.legacyApiKey != null && !value.legacyApiKey.isBlank()) {
@@ -81,6 +88,7 @@ public class TranslatorConfigManager {
             String legacyKey = loaded.legacyApiKey;
             validate(loaded);
             config = loaded;
+            if (loaded.localOnly) ru.fridorin.translator.service.LocalTranslator.cancelInstallation();
             TranslatorModClient.clearComponentCache();
 
             if (previousVersion != loaded.configVersion || !java.util.Objects.equals(legacyKey, loaded.legacyApiKey)) {
@@ -94,6 +102,7 @@ public class TranslatorConfigManager {
     public static synchronized void save() {
         TranslatorConfig current = config;
         validate(current);
+        if (current.localOnly) ru.fridorin.translator.service.LocalTranslator.cancelInstallation();
         TranslatorModClient.clearComponentCache();
         ru.fridorin.translator.cache.TranslationCache.refreshPersistence();
         if (configFile == null) {

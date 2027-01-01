@@ -1,129 +1,190 @@
-# SkyBlock Translator
+<h1 align="center">SkyBlock Translator</h1>
 
-Mod Fabric côté client pour traduire Hypixel SkyBlock. Version actuelle : **1.4.0**.
+<p align="center">
+  <a href="https://modrinth.com/mod/skyblock-translator/versions"><img alt="Modrinth" src="https://img.shields.io/modrinth/dt/IryQN0Fj?label=Modrinth&amp;color=16a34a"></a>
+  <a href="https://github.com/fridorin/Skyblock-Translator-Mod/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/fridorin/Skyblock-Translator-Mod"></a>
+  <a href="https://github.com/fridorin/Skyblock-Translator-Mod/actions/workflows/release.yml"><img alt="Build" src="https://img.shields.io/github/actions/workflow/status/fridorin/Skyblock-Translator-Mod/release.yml?branch=main&amp;label=build"></a>
+  <a href="https://github.com/fridorin/Skyblock-Translator-Mod/graphs/contributors"><img alt="Contributors" src="https://img.shields.io/github/contributors/fridorin/Skyblock-Translator-Mod"></a><br>
+  <a href="https://github.com/fridorin/Skyblock-Translator-Mod/issues"><img alt="Issues" src="https://img.shields.io/github/issues/fridorin/Skyblock-Translator-Mod"></a>
+  <a href="https://github.com/fridorin/Skyblock-Translator-Mod/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-2563eb"></a>
+  <a href="https://fabricmc.net/use/installer/"><img alt="Fabric" src="https://img.shields.io/badge/loader-Fabric-c9ad7b"></a>
+</p>
 
-[Modrinth](https://modrinth.com/mod/skyblock-translator) · [GitHub](https://github.com/fridorin/Skyblock-Translator-Mod) · [Releases](https://github.com/fridorin/Skyblock-Translator-Mod/releases) · [Issues](https://github.com/fridorin/Skyblock-Translator-Mod/issues)
+<p align="center">
+  <a href="README.md">English</a> · <a href="README_ru.md">Русский</a> · <a href="README_fr.md">Français</a> · <a href="README_vi.md">Tiếng Việt</a>
+</p>
 
-[![English](https://img.shields.io/badge/English-30363d?style=flat-square)](README.md) [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-30363d?style=flat-square)](README_ru.md) [![Français](https://img.shields.io/badge/Fran%C3%A7ais-30363d?style=flat-square)](README_fr.md)
+SkyBlock Translator est un mod Fabric côté client pour Hypixel SkyBlock. Lisez les dialogues de quête, comparez les objets et suivez le chat du groupe dans votre langue. Gardez les noms anglais pour les recherches aux enchères et traduisez uniquement les descriptions. Aucune installation sur le serveur.
 
-[Installation](#installation) · [Fonctions](#features) · [Commandes](#commands) · [Services](#providers) · [Dictionnaires](#dictionaries) · [Dépannage](#troubleshooting) · [Compilation](#building)
+**[Télécharger · Modrinth](https://modrinth.com/mod/skyblock-translator/versions)** · [GitHub Releases](https://github.com/fridorin/Skyblock-Translator-Mod/releases) · [1.5.0](release-notes/v1.5.0.md) · [MIT](LICENSE)
 
-<a id="installation"></a>
-## Installation et compatibilité
+[Fonctionnalités](#features) · [Installation](#install) · [Réglages](#settings) · [Commandes](#commands) · [Traduction et confidentialité](#privacy) · [Dictionnaires](#dictionaries) · [Dépannage](#help) · [Développement](#development)
 
-Installez [Fabric Loader](https://fabricmc.net/use/installer/) **0.19.5 ou ultérieur**. Placez le JAR correspondant à votre version de Minecraft dans `.minecraft/mods`. Téléchargements : [Modrinth](https://modrinth.com/mod/skyblock-translator/versions) ou [GitHub Releases](https://github.com/fridorin/Skyblock-Translator-Mod/releases/latest).
+**Premier lancement** — le russe est sélectionné par défaut. Google Free reçoit les textes absents des dictionnaires. Dans **K → Traduction**, choisissez le français et activez **Bloquer Internet** pour rester hors ligne.
 
-[Fabric API](https://modrinth.com/mod/fabric-api) et [YetAnotherConfigLib (YACL)](https://modrinth.com/mod/yacl) sont obligatoires, avec leurs versions correspondant à Minecraft. [Mod Menu](https://modrinth.com/mod/modmenu) est facultatif. Ce mod s'installe sur le client.
+<a id="features"></a>
+
+## Fonctionnalités
+
+| En jeu | Textes traduits |
+| --- | --- |
+| Chat | Messages publics, groupe, guilde, officiers, coop et annonces système. Les messages privés sont exclus par défaut. |
+| Quêtes et monde | Dialogues des PNJ dans le chat, noms des PNJ et des créatures, hologrammes. |
+| Objets | Nom, description, rareté, enchantements et capacités. Les noms et les descriptions se règlent séparément. |
+| Interface | Titres des inventaires, liste des joueurs (Tab) et tableau des scores latéral, désactivé par défaut. |
+| Répondre en anglais | Brouillons facultatifs à relire et corriger avant l’envoi. |
+
+**Exemples des trois dictionnaires intégrés**
+
+| English | Русский | Français | Tiếng Việt |
+| --- | --- | --- | --- |
+| Strength | Сила | Force | Sức mạnh |
+| Defense | Защита | Défense | Phòng thủ |
+| Your inventory is full! | Инвентарь заполнен! | Votre inventaire est plein ! | Túi đồ của bạn đã đầy! |
+
+<a id="install"></a>
+
+## Installation
+
+1. Installez [Fabric Loader](https://fabricmc.net/use/installer/) **0.19.5+**. Pour Minecraft 26.4 et 26.4.1, il faut la version **0.20.0+**.
+2. Téléchargez le mod sur [Modrinth](https://modrinth.com/mod/skyblock-translator/versions) ainsi que [Fabric API](https://modrinth.com/mod/fabric-api) et [YetAnotherConfigLib](https://modrinth.com/mod/yacl) (YACL). Choisissez les trois JAR pour la même version de Minecraft et placez-les dans le dossier `mods` du profil. [Mod Menu](https://modrinth.com/mod/modmenu) est facultatif.
+3. Appuyez sur **K** ou tapez `/translator`. Dans **Traduction**, choisissez le français et enregistrez. Par défaut, la langue cible est le russe et le mod fonctionne uniquement sur Hypixel.
 
 | Minecraft | Java | Fabric API ≥ | YACL ≥ |
 | --- | --- | --- | --- |
 | 1.21.11 | 21 | 0.141.7 | 3.8.2 |
-| 26.1.2 | 25 | 0.155.4 | 3.9.12 |
-| 26.2 | 25 | 0.161.1 | 3.9.12 |
-| 26.3 | 25 | 0.169.0 | 3.9.12 |
-| 26.4 | 25 | [0.169.3](https://modrinth.com/mod/fabric-api/version/QTMtwM7B) | [3.9.12](https://modrinth.com/mod/yacl/version/f3Fh91cl) |
+| 26.1.2 | 25 | 0.155.5 | 3.9.12 |
+| 26.2 | 25 | 0.161.2 | 3.9.12 |
+| 26.3 | 25 | 0.170.0 | 3.9.12 |
+| 26.4 | 25 | 0.170.1 | 3.9.12 |
+| 26.4.1 | 25 | 0.170.1 | 3.9.12 |
 
-Minecraft 26.4 requiert Fabric Loader **0.20.0 ou ultérieur**.
+<a id="settings"></a>
 
-Le tableau indique les versions minimales des bibliothèques ; leurs JAR ne sont pas interchangeables entre versions de Minecraft. Minecraft 26.4 est la dernière version stable prise en charge. Les snapshots ne sont pas pris en charge.
+## Réglages
 
-<a id="features"></a>
-## Fonctions et paramètres
+Ouvrez les réglages avec **K**, Mod Menu ou `/translator`. Les menus suivent la langue de Minecraft (français, russe ou anglais, avec repli sur l’anglais). La langue de traduction se choisit séparément.
 
-- Traduction du chat, des dialogues PNJ, des noms et descriptions d'objets, des titres d'inventaire, des noms d'entités, de la liste Tab et du scoreboard facultatif.
-- Dictionnaires russe et français inclus. Les phrases absentes et les autres langues passent par le service en ligne. Le menu propose 30 langues ; leur disponibilité dépend du service.
-- Les entrées exactes du dictionnaire personnel sont prioritaires. Des modèles gèrent les statistiques et nombres variables.
-- Modes de chat : `SEPARATE_LINE`, `APPEND`, `INLINE`, `REPLACE`. Le clic, le survol et l’insertion avec Maj restent attachés au texte original. En mode `REPLACE`, les messages interactifs restent visibles avec leur traduction.
-- Maintenez Maj pour suspendre les nouvelles traductions si cette option est activée. L'historique déjà traduit n'est pas restauré automatiquement.
-- Ouvrez les paramètres avec **K**, `/translator` ou Mod Menu. La touche d'activation générale n'est pas attribuée par défaut. La langue par défaut est le russe.
-- « Uniquement sur Hypixel » est activé par défaut. Désactivez-le pour tester en solo ou sur un autre serveur.
-- Interrupteurs distincts pour noms d'objets, enchantements, rareté, noms et descriptions de capacités. La détection des descriptions suit les sections de lore séparées par des lignes vides ; les formats personnalisés peuvent différer.
-- Lorsque la traduction du chat sortant est activée, un message saisi dans une autre langue devient un brouillon anglais modifiable. Relisez-le puis cliquez sur **Envoyer**. `/translator draft` rouvre le brouillon. Un brouillon est conservé par connexion. Les commandes commençant par `/` sont envoyées normalement.
+| Onglet | Réglages |
+| --- | --- |
+| Traduction | Langue, service, clés API, modèles, accès par catégorie, mises à jour des dictionnaires et limite de requêtes IA. |
+| Principal | Activation du mod, restriction à Hypixel, pause avec Maj et raccourcis. Le raccourci marche/arrêt est libre par défaut. |
+| Chat | Canaux, dialogues des PNJ, original au survol, affichage et brouillons. |
+| Monde du jeu | Activez séparément les noms des PNJ, des créatures, les hologrammes et la liste Tab. |
+| Interface | Pour chercher un objet aux enchères, gardez les infobulles et désactivez la traduction des noms. Réglez aussi les titres et les scores. |
+| Filtres | Ignorez les délais, dégâts, préfixes des mods, statistiques de donjon, alertes Slayer, arrivées et départs, invites à cliquer, prix Bazaar/BIN, identifiants, adresses et dates. |
+| Cache et Infos | Videz le cache, rechargez les fichiers, vérifiez une règle, enregistrez une correction ou signalez un problème. |
 
-La traduction des noms peut gêner les recherches Auction House/Bazaar. Désactivez-la pour conserver les noms d'origine. Les services en ligne peuvent échouer ou limiter les requêtes ; les correspondances du dictionnaire restent disponibles hors ligne.
+### Affichage du chat et commandes clavier
+
+- Quatre modes sont proposés. Ligne séparée et Ajouter en dessous placent la traduction sous le message. En ligne l’ajoute entre parenthèses. Remplacer l’original conserve les messages interactifs. Activez le texte au survol pour relire l’original.
+- Si la pause par **Maj** est activée, maintenez la touche avant de survoler un objet pour lire l’original. L’historique du chat reste inchangé.
+- La traduction des messages sortants est désactivée par défaut. Activez-la pour relire et modifier un brouillon anglais avant l’envoi. `/translator draft` permet de le rouvrir. Le mode « tous les messages » inclut les textes anglais. Les commandes commençant par `/` sont ignorées.
 
 <a id="commands"></a>
+
 ## Commandes
 
-Alias russe : `/переводчик`.
+Ces commandes s’exécutent côté client. Le préfixe `/переводчик` remplace aussi `/translator`. Après `toggle`, choisissez une seule option.
 
-| Commande | Fonction |
+| Commande | Effet |
 | --- | --- |
-| `/translator` | Ouvrir les paramètres. |
-| `/translator toggle chat` | Activer/désactiver le chat entrant. |
-| `/translator toggle tooltips` | Activer/désactiver les descriptions d'objets. |
-| `/translator toggle titles` | Activer/désactiver les titres d'inventaire. |
-| `/translator toggle scoreboard` | Activer/désactiver le scoreboard. |
-| `/translator toggle npc` | Activer/désactiver les dialogues PNJ. |
-| `/translator toggle outgoing` | Activer/désactiver le chat sortant. |
-| `/translator setlang fr` | Changer la langue et recharger dictionnaires/cache. `en` désactive la traduction. |
-| `/translator setprovider GOOGLE_FREE` | Choisir `GOOGLE_FREE`, `DEEPL_FREE` ou `YANDEX`. |
-| `/translator add Strength = Force` | Enregistrer une traduction personnelle. |
-| `/translator lookup Strength` | Rechercher une entrée exacte et sa source. |
-| `/translator clear-cache` | Effacer le cache des traductions et de l'affichage. |
-| `/translator reload` | Recharger configuration, dictionnaire de langue et dictionnaire personnel. |
-| `/translator copy-hand` | Copier un modèle JSON du texte original de l'objet tenu. |
-| `/translator update` | Télécharger le dictionnaire GitHub. Seuls le russe et le français sont fournis ici. |
-| `/translator test` | Tester directement le service sélectionné avec un exemple. |
-| `/translator status` | Afficher la langue, le service, l’état du dictionnaire, les requêtes en attente et la dernière catégorie d’erreur. |
-| `/translator draft` | Rouvrir le brouillon modifiable du chat sortant. |
+| `/translator` | Ouvrir les réglages. |
+| `/translator toggle chat`, `toggle npc`, `toggle outgoing` | Activer ou couper le chat entrant, les dialogues des PNJ ou les brouillons. |
+| `/translator toggle tooltips`, `toggle titles`, `toggle scoreboard` | Activer ou couper la traduction des infobulles, des titres ou du tableau des scores. |
+| `/translator setlang fr` | Choisir la langue cible (`fr`, `ru`, `vi` ou autre code pris en charge). `en` désactive la traduction. |
+| `/translator setprovider BERGAMOT` | Choisir un service par identifiant. Saisir la clé dans les réglages. |
+| `/translator lookup Strength` | Vérifier la correspondance exacte et son origine. |
+| `/translator add Strength = Force` | Ajouter ou remplacer une entrée personnelle. |
+| `/translator copy-hand` | Copier l’infobulle originale de l’objet en main principale au format JSON. |
+| `/translator update` | Télécharger le dictionnaire actif depuis GitHub (`ru`, `fr`, `vi`). |
+| `/translator reload` | Relire les réglages et dictionnaires après modification. |
+| `/translator clear-cache` | Effacer les traductions et les textes affichés mis en cache. |
+| `/translator draft` | Rouvrir le brouillon anglais en attente. |
+| `/translator test` | Tester le service avec une phrase. Un test en ligne peut consommer du quota. |
+| `/translator status` | Afficher langue, service, taille du dictionnaire, file d’attente et dernière erreur. |
 
-<a id="providers"></a>
-## Services et confidentialité
+**Identifiants pour `setprovider`**
 
-- `GOOGLE_FREE` : point d'accès Google sans clé ; disponibilité non garantie et limitations possibles.
-- `DEEPL_FREE` : saisissez votre clé API Free. [Authentification DeepL](https://developers.deepl.com/docs/getting-started/auth).
-- `YANDEX` : clé API Yandex Cloud avec droits Translate. [Authentification Yandex](https://yandex.cloud/en/docs/translate/api-ref/authentication).
+| Service | Identifiant |
+| --- | --- |
+| Google Free / Cloud | `GOOGLE_FREE`, `GOOGLE_CLOUD` |
+| DeepL API Free / Pro | `DEEPL_FREE`, `DEEPL_PRO` |
+| Microsoft Translator / Yandex Cloud | `AZURE`, `YANDEX` |
+| LibreTranslate / MyMemory | `LIBRETRANSLATE`, `MYMEMORY` |
+| OpenAI / Gemini / DeepSeek | `OPENAI`, `GEMINI`, `DEEPSEEK` |
+| Bergamot | `BERGAMOT` |
 
-Le mode local utilise les dictionnaires fournis, déjà téléchargés et personnalisés. Il suspend les requêtes en ligne, les tests des services et le téléchargement des dictionnaires. En mode en ligne, les accès du chat, des PNJ, des infobulles et du monde se règlent séparément. Le secours Google après une panne réseau ou une réponse HTTP 5xx peut être activé dans les réglages. Les clés absentes, les erreurs d’authentification, les quotas et les limitations de débit restent visibles lors du test du service sélectionné. La traduction des messages privés et sortants est désactivée dans une nouvelle configuration. Les réglages déjà enregistrés sont conservés. Le masquage de certains noms, commandes et nombres peut laisser des données identifiantes. Gardez le fichier de configuration contenant la clé API hors des rapports de bug.
+<a id="privacy"></a>
 
-Le mod fonctionne côté client ; la traduction sortante envoie des messages de chat ordinaires. Aucune approbation du serveur ni protection contre un bannissement n'est garantie. Consultez les [règles Hypixel concernant les modifications](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications).
+## Traduction et confidentialité
+
+Le mod consulte les dictionnaires en premier. **Par défaut, Google Free reçoit les textes inconnus.** Dans **K → Traduction**, réglez séparément l’accès au service pour le chat, les PNJ, les objets et le monde. Pour utiliser uniquement les dictionnaires, gardez Google Free et activez **Bloquer Internet**. Les mises à jour des dictionnaires seront aussi suspendues.
+
+### Traduction hors ligne · expérimental
+
+1. Autorisez les connexions, choisissez votre langue puis **Télécharger depuis l’anglais**. Vérifiez la taille avant de confirmer. L’anglais vers le français nécessite environ **25,9 Mo**.
+2. Téléchargez le modèle inverse uniquement pour rédiger des messages en anglais.
+3. Sélectionnez **Bergamot**, bloquez Internet, enregistrez et lancez `/translator test`.
+
+Le catalogue Mozilla propose 57 langues cibles depuis l’anglais et 59 langues sources vers l’anglais. Le mod vérifie la taille et la somme SHA-256 de chaque fichier. La traduction utilise un seul fil d’exécution en arrière-plan. Le modèle est libéré après 45 secondes d’inactivité. Aucun autre logiciel à installer. Les lignes trop longues ou non reconnues peuvent rester telles quelles. Pour supprimer les modèles, fermez Minecraft et supprimez `config/skyblock_translator/bergamot/`.
+
+### Services en ligne
+
+- **Sans clé** — Google Free (accès non officiel, blocage temporaire possible) et MyMemory (500 octets par requête). Le texte figure dans l’URL.
+- **Avec clé** — Google Cloud, DeepL API Free / Pro, Yandex Cloud, Microsoft Translator (Azure), LibreTranslate. Pour Azure régional, saisissez `clé@région`.
+- **IA en option** — OpenAI, Gemini et DeepSeek peuvent facturer les jetons sur votre compte. La limite commune est de 12 requêtes par minute par défaut. Fixez le budget chez votre fournisseur.
+
+Les clés sont conservées en clair dans `config.json`. Ne partagez pas ce fichier. Le recours à Google en cas d’échec est désactivé par défaut et exclut Bergamot et les services d’IA.
 
 <a id="dictionaries"></a>
-## Dictionnaires et fichiers
 
-Dossier : `.minecraft/config/skyblock_translator/`.
+## Dictionnaires
 
-- `config.json` : options, langue et identifiants du service.
-- `user_dictionary.json` : traductions personnelles partagées entre les langues sélectionnées ; adaptez-les à la langue actuelle.
-- `dictionary_ru.json`, `dictionary_fr.json` : derniers dictionnaires téléchargés. Une mise à jour remplace le fichier entier. En l’absence de fichier valide, le dictionnaire fourni est utilisé. Placez vos corrections dans le dictionnaire personnel. Les valeurs vides sont ignorées.
-- `cache_v3_<language>.json` : cache sensible à la casse, par fournisseur choisi et par canal. Les résultats directs expirent après sept jours et les résultats de secours Google après une minute. La désactivation de l’enregistrement du chat et des PNJ retire ces entrées des caches v2 et v3 de toutes les langues. Les anciens formats sont exclus des recherches.
+Dans **K → Cache et Infos → Vérifier ou ajouter une traduction**, saisissez le texte anglais pour vérifier la règle utilisée. Enregistrez votre correction ou tapez `/translator add Strength = Force`.
 
-Le test du dictionnaire dans les réglages affiche le résultat local, sa source et les remplacements invalides dans les règles personnalisées. Les clés DeepL et Yandex sont distinctes. Une ancienne clé est attribuée au service payant précédemment sélectionné si sa clé est vide. Une clé sans attribution est conservée séparément et reste hors des requêtes.
+Les entrées de `config/skyblock_translator/user_dictionary.json` ont priorité pour toutes les langues. Après modification du fichier, tapez `/translator reload`. Les mises à jour depuis GitHub remplacent les dictionnaires téléchargés (français, russe, vietnamien) et conservent vos corrections.
+
+**Proposer sur GitHub** ouvre un formulaire. Retirez les données privées avant de l’ouvrir car GitHub reçoit les deux champs et le code de langue dès l’ouverture. Vous décidez de l’envoyer. Un responsable vérifie chaque proposition avant intégration.
+
+### Fichiers et règles personnalisées
+
+Dans `config/skyblock_translator/`, `config.json` contient les réglages, `dictionary_<lang>.json` le dictionnaire téléchargé et `cache_v3_<lang>.json` les traductions réutilisables. Les entrées expirent normalement après sept jours. Par défaut, le cache disque exclut le chat et les PNJ. Les brouillons en sont toujours exclus.
+
+Pour un objet avec plusieurs lignes, utilisez `/translator copy-hand`, remplissez les valeurs et ajoutez-les à `user_dictionary.json`. Les valeurs vides sont ignorées. La première entrée traduit un nom. La seconde conserve le nombre variable avec `$1`. Activez les expressions régulières dans **Principal** pour les règles `r:`.
 
 ```json
 {
-  "strength": "Force",
-  "r:health: \\+(\\d+)": "Santé : +$1"
+  "training sword": "Épée d’entraînement",
+  "r:^Defense: (\\d+)$": "Défense : $1"
 }
 ```
 
-Les clés `r:` sont des expressions régulières Java. Références de groupes : `$1`, `$2`. Les barres obliques inverses doivent être échappées en JSON. Les expressions et références invalides sont ignorées. Rechargez avec `/translator reload`. Proposez les corrections globales par [pull request](https://github.com/fridorin/Skyblock-Translator-Mod/pulls) ; les dictionnaires téléchargeables et intégrés doivent correspondre.
+<a id="help"></a>
 
-<a id="troubleshooting"></a>
 ## Dépannage
 
-Vérifiez la langue, les interrupteurs, la touche Maj et « Uniquement sur Hypixel », puis `/translator reload`. Effacez les traductions obsolètes avec `/translator clear-cache`. Utilisez `/translator test` pour vérifier le service sélectionné et sa clé.
+| Problème | À vérifier |
+| --- | --- |
+| Aucun texte traduit | Vérifiez `/translator status`, la restriction à Hypixel, Maj et la langue. Essayez `/translator lookup Strength`. |
+| Certaines lignes restent en anglais | Vérifiez les canaux, les filtres et les autorisations. Essayez `/translator test`. Un modèle manquant, une langue indisponible ou un quota épuisé peuvent laisser le texte intact. |
+| Correction sans effet | Rechargez les fichiers et vérifiez la règle retenue et vos entrées personnelles avant de vider le cache. |
 
-En cas de plantage au démarrage, vérifiez la version du JAR et des dépendances. Le plantage du scoreboard de 1.2.0 a été corrigé en 1.2.1 ; installez la version 1.4.0 pour les correctifs de compatibilité. Joignez les versions du jeu, du mod et des bibliothèques ainsi qu'un rapport de plantage sans données personnelles à [un nouveau ticket](https://github.com/fridorin/Skyblock-Translator-Mod/issues/new).
+**[Signaler un bug](https://github.com/fridorin/Skyblock-Translator-Mod/issues)** — Indiquez les versions du jeu, du mod et des dépendances, le service, les étapes et un exemple anonymisé. Retirez les clés et messages privés.
 
-<a id="building"></a>
-## Compiler et publier
+Consultez les [règles de Hypixel](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications).
 
-Lancez Gradle avec JDK 25. Les toolchains fournissent Java 21 pour Minecraft 1.21.11. Internet est nécessaire au téléchargement des dépendances.
+<a id="development"></a>
+
+## Développement
+
+Stonecutter compile toutes les versions depuis les mêmes [sources Java](src/main/java/ru/fridorin/translator/TranslatorModClient.java). Les [mixins](src/main/java/ru/fridorin/translator/mixin/ItemStackMixin.java) interceptent le texte côté client. Les [services](src/main/java/ru/fridorin/translator/service/TranslationService.java) gèrent les filtres, les dictionnaires, le modèle local et les API. Les [écrans](src/main/java/ru/fridorin/translator/gui/TranslatorConfigScreen.java) et la [configuration](src/main/java/ru/fridorin/translator/config/TranslatorConfig.java) pilotent ces fonctions.
+
+Pour compiler et tester une version avec le JDK 25, utilisez ces commandes. Sous Windows, remplacez `./gradlew` par `gradlew.bat`.
 
 ```sh
-./gradlew :1.21.11:build :26.1.2:build :26.2:build :26.3:build :26.4:build
-./gradlew :26.4:runClient
-python scripts/check_project.py
-python scripts/check_jars.py
-python scripts/check_project.py --online
+./gradlew :26.4.1:build
+./gradlew :26.4.1:runClient
 ```
 
-Les versions des dépendances du code source figurent dans `stonecutter.properties.toml`. Les vérifications Python nécessitent Python 3.11 ou ultérieur.
-
-Sous Windows, utilisez `gradlew.bat`. Résultats : `versions/<minecraft>/build/libs/`. Les JAR `sources`/`dev` ne sont pas les fichiers de distribution. Le code partagé est dans `src/main` ; ne modifiez pas les sources générées sous `versions/*/build`.
-
-Indiquez la nouvelle version dans [stonecutter.properties.toml](stonecutter.properties.toml) et ajoutez `release-notes/v<version>.md`. À l’arrivée des changements sur `main`, [GitHub Actions](https://github.com/fridorin/Skyblock-Translator-Mod/actions) compile et teste toutes les cibles, crée le tag et publie la version GitHub avec les notes, les JAR et leurs sommes SHA-256. Le même workflow publie chaque JAR vérifié sur Modrinth avec les notes et actualise la description du projet. Les versions associées à un commit antérieur sont ignorées. Le secret `MODRINTH_TOKEN` requiert `Create versions` et `Write projects`.
-
-Consultez les [notes de version 1.4.0](release-notes/v1.4.0.md). La [description Modrinth](modrinth_description.md) est synchronisée lors de la publication. Licence [MIT](LICENSE).
+Le JAR se trouve dans `versions/26.4.1/build/libs/`. Le [guide de contribution](CONTRIBUTING.md) décrit la compilation complète, les contrôles des dictionnaires et les publications automatiques. Merci à Ngô Trung Kiên pour le [dictionnaire vietnamien](https://github.com/fridorin/Skyblock-Translator-Mod/pull/5).

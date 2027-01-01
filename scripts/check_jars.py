@@ -4,6 +4,7 @@ from pathlib import Path
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import struct
 import sys
@@ -73,12 +74,20 @@ def check_jar(path, mod, dependencies, variant):
         assets = f"assets/{mod['id']}"
         resources = [
             metadata["icon"],
+            f"{assets}/bergamot.json",
             *(f"{assets}/lang/{locale}.json" for locale in ("en_us", "fr_fr", "ru_ru")),
-            *(f"{assets}/dictionary/dictionary_{locale}.json" for locale in ("fr", "ru")),
+            *(f"{assets}/dictionary/dictionary_{locale}.json" for locale in ("fr", "ru", "vi")),
         ]
         for name in resources:
             if name not in entries:
                 raise ValueError(f"missing resource: {name}")
+            if name.endswith(".json"):
+                expected = (ROOT / "src/main/resources" / name).read_bytes()
+                if json.loads(jar.read(name)) != json.loads(expected):
+                    raise ValueError(f"stale resource: {name}")
+        weights = re.compile(r"(?:^|/)[a-f0-9]{64}$|\.(?:gguf|onnx|safetensors|wasm|spm|bin)$", re.I)
+        if any(weights.search(name) for name in entries):
+            raise ValueError("model weights must remain outside the JAR")
 
 
 def main():
@@ -119,6 +128,9 @@ def main():
 
     if args.collect:
         args.collect.mkdir(parents=True, exist_ok=True)
+        unexpected = {p.name for p in args.collect.iterdir()} - {p.name for p in jars} - {"SHA256SUMS.txt"}
+        if unexpected:
+            parser.error(f"unexpected files in release directory: {sorted(unexpected)}")
         checksums = []
         for jar in jars:
             artifact = shutil.copyfile(jar, args.collect / jar.name)

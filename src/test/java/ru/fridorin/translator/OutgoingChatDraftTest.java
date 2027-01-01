@@ -8,6 +8,16 @@ import static org.junit.Assert.*;
 
 public class OutgoingChatDraftTest {
     @Test
+    public void latinChatCanOptIntoDraftsWithoutSendingCommandsToTranslation() {
+        assertFalse(OutgoingChatDraft.shouldDraft("Bonjour", false));
+        assertTrue(OutgoingChatDraft.shouldDraft("Bonjour", true));
+        assertTrue(OutgoingChatDraft.shouldDraft("Xin chào", true));
+        assertTrue(OutgoingChatDraft.shouldDraft("Привет", false));
+        assertFalse(OutgoingChatDraft.shouldDraft("  /msg player secret", true));
+        assertFalse(OutgoingChatDraft.shouldDraft("/help", true));
+    }
+
+    @Test
     public void draftWaitsForExplicitConfirmationAndSendsTheEditedValue() {
         var draft = new OutgoingChatDraft();
         List<String> sent = new ArrayList<>();

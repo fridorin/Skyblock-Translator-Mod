@@ -13,6 +13,10 @@ import java.util.concurrent.Flow;
 public final class BoundedHttpBody {
     private BoundedHttpBody() { }
 
+    public static HttpResponse.BodyHandler<byte[]> ofBytes(int maxBytes) {
+        return info -> new LimitedSubscriber(maxBytes, info.headers().firstValueAsLong("Content-Length").orElse(-1));
+    }
+
     public static HttpResponse.BodyHandler<String> ofUtf8String(int maxBytes) {
         return headers -> HttpResponse.BodySubscribers.mapping(
             new LimitedSubscriber(maxBytes, headers.headers().firstValueAsLong("Content-Length").orElse(-1)),

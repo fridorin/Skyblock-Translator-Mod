@@ -30,7 +30,7 @@ public class DictionaryStorageTest {
 
     @Test
     public void bundledDictionariesMeetTheDownloadValidationRules() throws IOException {
-        for (String language : new String[] { "ru", "fr" }) {
+        for (String language : new String[] { "ru", "fr", "vi" }) {
             String path = "/assets/skyblock_translator/dictionary/dictionary_" + language + ".json";
             try (var stream = SkyblockDictionary.class.getResourceAsStream(path)) {
                 var dictionary = SkyblockDictionary.parseEntries(AtomicFiles.readUtf8(stream, 1024 * 1024));
@@ -76,6 +76,10 @@ public class DictionaryStorageTest {
         Path file = temporary.getRoot().toPath().resolve("dictionary_ru.json");
         Path userFile = temporary.getRoot().toPath().resolve("user_dictionary.json");
         try {
+            restoreGlobal.invoke(null, "ru", SkyblockDictionary.readLanguageEntries("ru", file));
+            assertEquals("Задание выполнено!", SkyblockDictionary.lookup("Quest completed!"));
+            assertEquals("Найдено алмазов: 42!", SkyblockDictionary.lookup("You found 42 diamonds!"));
+            assertEquals("{P0} приглашает вас в группу!", SkyblockDictionary.lookup("{P0} invited you to join their party!"));
             SkyblockDictionary.installSnapshot(file, "ru", Map.of("strength", "Сила", "r:^outdated$", "Устарело"));
             assertEquals("Устарело", SkyblockDictionary.lookupRegex("outdated"));
             var updated = Map.of("strength", "Мощь");

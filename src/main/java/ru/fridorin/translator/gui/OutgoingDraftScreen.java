@@ -32,7 +32,10 @@ public final class OutgoingDraftScreen extends Screen {
     protected void init() {
         int fieldWidth = Math.min(376, width - 24);
         int x = (width - fieldWidth) / 2;
-        int y = height / 2;
+        int y = height / 2 - 8;
+        int buttonWidth = (fieldWidth - 8) / 2;
+        StringWidget counter = new StringWidget(x, y + 18, fieldWidth, 16, counterText(text), font);
+        addRenderableOnly(counter);
         addRenderableOnly(new StringWidget(x, y - 30, fieldWidth, 20, title, font));
         EditBox input = addRenderableWidget(new EditBox(font, x, y - 4, fieldWidth, 20, title));
         input.setMaxLength(SharedConstants.MAX_CHAT_LENGTH);
@@ -40,17 +43,18 @@ public final class OutgoingDraftScreen extends Screen {
         Button sendButton = addRenderableWidget(Button.builder(label("send"), button -> {
             if (send.test(input.getValue())) onClose();
             else button.active = false;
-        }).bounds(width / 2 - 104, y + 26, 100, 20).build());
+        }).bounds(x, y + 38, buttonWidth, 20).build());
         sendButton.active = valid.test(text);
         input.setResponder(value -> {
             text = value;
+            counter.setMessage(counterText(value));
             edit.accept(value);
             sendButton.active = valid.test(value);
         });
         addRenderableWidget(Button.builder(label("discard"), button -> {
             discard.run();
             onClose();
-        }).bounds(width / 2 + 4, y + 26, 100, 20).build());
+        }).bounds(x + buttonWidth + 8, y + 38, buttonWidth, 20).build());
         setInitialFocus(input);
     }
 
@@ -62,6 +66,10 @@ public final class OutgoingDraftScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    private static Component counterText(String value) {
+        return Component.literal(value.length() + " / " + SharedConstants.MAX_CHAT_LENGTH + "   ·   ").append(label("hint"));
     }
 
     private static Component label(String suffix) {

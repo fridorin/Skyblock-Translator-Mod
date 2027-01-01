@@ -45,7 +45,7 @@ public class SkyblockDictionary {
     private static final int MAX_REGEX_INPUT = 2048;
     private static final int MAX_REGEX_CHAR_READS = 24_000;
     private static final int MAX_TRANSLATED_LENGTH = 8192;
-    private static final Set<String> DOWNLOAD_LANGUAGES = Set.of("ru", "fr");
+    private static final Set<String> DOWNLOAD_LANGUAGES = Set.of("ru", "fr", "vi");
     private static final Pattern LEGACY_STYLE = Pattern.compile("§x(?:§[0-9a-fA-F]){6}|§.");
     private static final Pattern STRIPPED_FORMAT = Pattern.compile(LEGACY_STYLE.pattern() + "|(?i:\\{[FP]\\d+\\})");
     private static final Pattern FORMAT_OR_WHITESPACE = Pattern.compile(STRIPPED_FORMAT.pattern() + "|\\s+");
@@ -689,6 +689,10 @@ public class SkyblockDictionary {
         return restored == null ? original : restored;
     }
 
+    public static boolean supportsDownload(String language) {
+        return language != null && DOWNLOAD_LANGUAGES.contains(language);
+    }
+
     public static void loadForLanguage(String language) {
         String lang = TranslatorConfigManager.normalizeLanguage(language);
         synchronized (FILE_LOCK) {
@@ -702,7 +706,8 @@ public class SkyblockDictionary {
                 replaceLanguageEntries(lang, entries);
             }
         }
-        if (!TranslatorConfigManager.getConfig().localOnly) downloadDictionaryAsync(lang);
+        TranslatorConfig config = TranslatorConfigManager.getConfig();
+        if (config.autoUpdateDictionaries && !config.localOnly) downloadDictionaryAsync(lang);
     }
 
     static Map<String, String> readLanguageEntries(String lang, Path file) {
@@ -791,7 +796,7 @@ public class SkyblockDictionary {
 
     public static CompletableFuture<Integer> downloadDictionaryAsync(String lang) {
         synchronized (DOWNLOAD_LOCK) {
-            if (TranslatorConfigManager.getConfig().localOnly || lang == null || !DOWNLOAD_LANGUAGES.contains(lang) || !lang.equals(activeLanguage)) {
+            if (TranslatorConfigManager.getConfig().localOnly || !supportsDownload(lang) || !lang.equals(activeLanguage)) {
                 return CompletableFuture.completedFuture(-1);
             }
             if (pendingDownload != null && !pendingDownload.isDone()) return pendingDownload.copy();
